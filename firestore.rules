@@ -1,0 +1,11 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /students/{uid}/sync/state {
+      function owner() { return request.auth != null && request.auth.uid == uid; }
+      allow get: if owner();
+      allow create, update: if owner() && request.resource.data.keys().hasOnly(['schema','records','updatedAt']) && request.resource.data.schema == 1 && request.resource.data.updatedAt == request.time && request.resource.data.records is map && request.resource.data.records.get('kanken-level7-progress-v1','').size() <= 500000 && request.resource.data.records.get('ksh.spaced.v18','').size() <= 100000 && request.resource.data.records.get('ksh-smart-v13','').size() <= 50000 && request.resource.data.records.keys().hasOnly(['kanken-level7-progress-v1','ksh.spaced.v18','ksh-smart-v13']) && request.resource.data.records.get('kanken-level7-progress-v1','') is string && request.resource.data.records.get('ksh.spaced.v18','') is string && request.resource.data.records.get('ksh-smart-v13','') is string;
+      allow list, delete: if false;
+    }
+  }
+}
