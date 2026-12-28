@@ -1,0 +1,6 @@
+PASS: reverse patch exact baseline HTML equality
+PASS: unchanged firestore.rules
+PASS: unchanged firebase.json
+PASS: unchanged test-local.cjs
+PASS: unchanged test-rules.mjs
+PASS: inline script syntax checks 14

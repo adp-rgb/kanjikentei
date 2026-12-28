@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {privateIP,allowed,stage} from './lan.mjs';import {readFileSync} from 'node:fs';
+test('private addresses only',()=>{for(const ip of ['192.168.1.2','10.0.0.2','172.16.0.1','172.31.0.1'])assert.equal(privateIP(ip),true);for(const ip of ['127.0.0.1','8.8.8.8','172.32.0.1','0.0.0.0','192.168.1.999',undefined])assert.equal(privateIP(ip),false)});
+test('explicit client allowlist',()=>{assert.equal(allowed('::ffff:192.168.1.3',['192.168.1.3']),true);assert.equal(allowed('192.168.1.4',['192.168.1.3']),false)});
+test('staging host substitution',()=>{const s=readFileSync('index.html','utf8');assert.equal(s.split('__KSH_LAN_HOST__').length,3);const out=stage(s,'192.168.1.2');assert.ok(!out.includes('__KSH_LAN_HOST__'));assert.throws(()=>stage(s,'8.8.8.8'));assert.ok(out.includes("projectId:'demo-kanji-study'"))});

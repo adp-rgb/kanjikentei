@@ -1,0 +1,10 @@
+import {spawn} from 'node:child_process';
+import {existsSync,mkdirSync} from 'node:fs';
+import {resolve} from 'node:path';
+const dir=resolve(process.env.KSH_EMULATOR_DATA||'.emulator-data');
+mkdirSync(dir,{recursive:true,mode:0o700});
+const args=['emulators:start','--project','demo-kanji-study','--only','auth,firestore','--export-on-exit',dir];
+if(existsSync(resolve(dir,'firebase-export-metadata.json')))args.push('--import',dir);
+const child=spawn('firebase',args,{stdio:'inherit',shell:process.platform==='win32'});
+child.on('error',e=>{console.error(e.message);process.exitCode=1});child.on('exit',c=>{process.exitCode=c??1});
+for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>{if(!child.killed)child.kill(sig)});

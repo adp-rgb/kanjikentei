@@ -1,9 +1,20 @@
-# V1.9.3.2 — local validation only
-Do not deploy this build or publish its rules. Authentication is intentionally disabled outside explicit loopback emulator mode. Use synthetic records only and a fresh browser profile. Requires Node, Java compatible with Firebase CLI, internet for npm and Firebase browser SDK downloads.
-1. Extract ZIP, open Terminal in extracted folder, run `npm install`.
-2. Run `npm test` (13 rule assertions; starts/stops Firestore emulator). Stop if any fails.
-3. Run `npm run emulators` in one terminal and `python3 -m http.server 8000 --bind 127.0.0.1` in another.
-4. Open http://127.0.0.1:8000/?emulator=1 in two separate browser profiles. Create a synthetic email/password account in one; sign into the same account in the other. Do not use real credentials. Google popup is intentionally disabled.
-5. Study in A; wait 15 seconds or Sync now. In B select Sync now and accept cloud pull if offered; compare progress. Repeat in reverse. Test offline changes, reconnect, simultaneous edits, conflict backup and resolution, guest migration, different-account isolation and sign-out. Record failures. Emulator UI: http://127.0.0.1:4000.
-6. Generate all 11 exam sections, question paper, blank sheet and answers; compare against V1.9.2.2 with identical questions. Verify IDs and filenames. Test import/export and all tabs. Do not use real student data.
-Physical phone testing is not supported by this loopback-only build. Two profiles simulate devices; a separately reviewed staging configuration is needed for physical devices. Production Firebase remains unchanged.
+# V1.9.3.3 — synthetic staging only
+Do not deploy, publish rules, enable billing or use real credentials. LAN mode is restricted by source IP, NOT encrypted or production-secure. Allowlisted clients can reach emulator administrative APIs; use only trusted devices on an isolated private network. Never use public Wi-Fi, port forwarding or a public tunnel. Stop LAN bridge after testing.
+
+## Preserve the existing environment first
+While V1.9.3.2 emulator is running, in its folder run `firebase emulators:export "$HOME/kanji-emulator-backup-1932" --project demo-kanji-study` (choose a new directory). Verify firebase-export-metadata.json exists and keep a separate copy. Export app backups for each synthetic account too. Stop the old emulator and Python server with Ctrl+C. Keep original Chrome profiles and ZIP. Do not clear storage. Local browser storage is origin-specific; keep the original localhost URL for desktop records.
+
+## Install and test
+Extract this ZIP into a NEW folder. Copy your accepted V1.9.3.2 package-lock.json into this folder if available (the supplied package pins the CLI to your locally tested 15.37.0). Run `npm install` then `npm run test:local`. Run `npm test` only with ALL other emulators stopped: the rule suite clears its test database. Do not use a persistent data directory for rule tests. Run `npm audit --json > audit-full.json` and `npm audit --omit=dev --json > audit-runtime.json`; share both reports and package-lock.json for advisory-level review. Do not force audit fixes.
+
+## Persistent emulator
+Copy the exported backup directory (including metadata) to `.emulator-data` inside the new folder, without overwriting an existing snapshot. Run `npm run emulators`. This imports a snapshot if metadata exists and requests export on graceful exit. Check dashboard http://127.0.0.1:4000 and account records before syncing. Stop with Ctrl+C once and wait for export completion. Restart and verify records. Keep independent snapshots; crash/forced termination may lose unsaved emulator data. For a manual snapshot while running use `firebase emulators:export /absolute/new/backup/path --project demo-kanji-study`.
+
+## Desktop loopback
+In a second terminal in the new folder run `python3 -m http.server 8000 --bind 127.0.0.1`. Open http://127.0.0.1:8000/?emulator=1 in the existing profiles. Keep both terminals running. Confirm V1.9.3.3 and original records. Do not use the Python server on a LAN address.
+
+## Physical devices (Mac host)
+Connect Mac and test devices to a trusted isolated private Wi-Fi. Find Mac IPv4 in System Settings > Wi-Fi > Details > TCP/IP; find each phone/tablet IPv4 in its Wi-Fi settings. In a third terminal in the new folder run `npm run lan -- 192.168.1.10 192.168.1.20 192.168.1.21` replacing all example IPs with actual host and client IPs. The bridge binds only the specified Mac address and permits only listed client IPs; emulator itself stays loopback. If macOS firewall prompts, allow only on this trusted network. Do not disable firewall. On allowlisted phone/tablet open `http://192.168.1.10:8000/?emulator=1` with actual host IP. Use synthetic credentials only. The bridge exposes ports 8000, 9099, 8080; UI port 4000 remains local. If blocked, check IP changes, client isolation, firewall and terminal logs; do not broaden to 0.0.0.0. Browser SDK downloads need internet; HTTP secure-context restrictions may block some features. Stop bridge with Ctrl+C after tests.
+
+## Physical acceptance checklist
+For each available iPhone Safari, Android Chrome, tablet and second desktop browser: load app/version; sign into same synthetic account; pull existing records; study two new kanji; sync back to Mac; test offline while page open (disable Wi-Fi and cellular), reconnect and sync; verify no loss; test different-account isolation and sign-out; generate PDF, inspect all 15 pages and IDs, download and filename; check navigation and existing layout without redesign. Test non-allowlisted device cannot load or connect. Restart emulator gracefully and verify accounts and records. Repeat prior 106 checks where affected. Report device/OS/browser, pass/fail and screenshots; mark unavailable devices pending. Do not treat this as production security certification.

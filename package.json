@@ -1,1 +1,16 @@
-{"private":true,"type":"module","scripts":{"test":"firebase emulators:exec --project demo-kanji-study --only firestore \"node test-rules.mjs\"","emulators":"firebase emulators:start --project demo-kanji-study --only auth,firestore"},"devDependencies":{"firebase-tools":"^14.0.0","firebase":"^11.10.0","@firebase/rules-unit-testing":"^4.0.0"}}
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "firebase emulators:exec --project demo-kanji-study --only firestore \"node test-rules.mjs\"",
+    "emulators": "node persistent.mjs",
+    "emulators:ephemeral": "firebase emulators:start --project demo-kanji-study --only auth,firestore",
+    "lan": "node lan.mjs",
+    "test:local": "node test-local.cjs && node --test test-staging.mjs"
+  },
+  "devDependencies": {
+    "firebase-tools": "15.37.0",
+    "firebase": "^11.10.0",
+    "@firebase/rules-unit-testing": "^4.0.0"
+  }
+}
