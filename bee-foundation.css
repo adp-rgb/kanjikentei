@@ -1,0 +1,35 @@
+/* Bee Prep V2.0 — additive foundation; existing component rules retained. */
+@layer bee-foundation {
+  :root { --bee-focus: #fcd34d; --bee-target: 44px; --bee-reading: 1.6; --bee-gap: .75rem; }
+  .bee-skip { position: fixed; inset-block-start: .5rem; inset-inline-start: .5rem; z-index: 100; padding: .8rem 1rem; background: #fcd34d; color: #082921; border-radius: .5rem; transform: translateY(-200%); }
+  .bee-skip:focus { transform: none; }
+  :where(button, a, input, select, textarea, summary):focus-visible { outline: 3px solid var(--bee-focus); outline-offset: 3px; }
+}
+/* Unlayered overrides intentionally coexist with legacy Tailwind cascade. */
+[hidden] { display: none !important; }
+#bee-main { scroll-margin-top: 9rem; }
+.bee-shell :is(button, select, input), header button { min-height: var(--bee-target, 44px); }
+.bee-shell summary { min-height: 44px; align-content: center; }
+.bee-shell :is(button, a, p, dd, h2, h3) { overflow-wrap: anywhere; }
+.bee-shell :is(#q-text, #division-prompt, #study-clues) { line-height: var(--bee-reading, 1.6); }
+.bee-shell .opt > span:last-child { min-width: 0; }
+.bee-shell .text-slate-500 { color: #a1b5bc; }
+.bee-shell :is(button, a, input, select, summary):focus-visible, header :is(button,a):focus-visible { outline: 3px solid var(--bee-focus, #fcd34d); outline-offset: 3px; }
+#view-study { container-type: inline-size; }
+@container (max-width: 420px) { #view-study .card > .flex { flex-wrap: wrap; } }
+@media (max-width: 480px) { header nav button { padding-inline: .5rem; } #division-panel .training-stats { grid-template-columns: repeat(auto-fit,minmax(min(100%, 8rem),1fr)); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+/* V2.0.1: compact landing layout and sticky-header-safe anchors. */
+:root { --bee-header-offset: 7rem; }
+#bee-main, #division-panel, #division-setup, #division-panel #division-practice, #bee-library, #quiz, #results, #settings { scroll-margin-top: var(--bee-header-offset); }
+.bee-shell .bee-hero { padding: clamp(1.25rem, 3vw, 2.25rem); }
+.bee-shell .bee-hero h2 { font-size: clamp(1.9rem, 4.5vw, 3rem); margin-block: .4rem .65rem; }
+.bee-shell .bee-primary { margin-top: .85rem; }
+.bee-shell .bee-mode-grid a { min-height: 76px; padding: .8rem 1rem; }
+.bee-shell .bee-secondary-link { margin-top: .25rem; }
+header nav button { white-space: nowrap; flex-shrink: 0; }
+header button[data-act="settings"] .bee-icon { margin-inline-end: .4rem; }
+.bee-resource-card summary .bee-icon { margin-inline-end: .4rem; }
+@media (min-width: 640px) { .bee-shell > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem; } }
+@media (max-width: 639px) { :root { --bee-header-offset: 10rem; } }
