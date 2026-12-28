@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-release="V1.9.4.3">
+<html lang="en" data-release="V1.9.5.0">
 <head><script id="ksh-scope-v193">
 const KSHScope=((['localhost','127.0.0.1'].includes(location.hostname)||(location.hostname==='__KSH_LAN_HOST__'&&/^\d+\.\d+\.\d+\.\d+$/.test(location.hostname)))&&new URLSearchParams(location.search).get('emulator')==='1')?(sessionStorage.getItem('ksh.active.uid')||''):'';
 const KSHRaw=window.localStorage;
@@ -330,7 +330,7 @@ html.v3-dark #v3-nav button[aria-current="page"],html.v3-dark #v3-nav button[ari
     <h2>漢検7級・小学4年配当漢字（202字）</h2><p id="syllabus-summary" role="status"></p><p style="font-size:.85rem;color:#475569">Grade allocation: 漢字検定Vs学年別表.pdf (page 2). New character and stroke-count cross-check: 漢字学習ステップ7級 Steps 1–24 (24-page PDF) and Step 25 (one-page PDF). Earlier reference: Level 7 Kanji Knowledge Base.pdf (pages 1–13). Draft SVGs are NOT independently verified against all book stroke sequences.</p>
     <div id="syllabus-grid" class="kanji-grid" style="grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:8px"></div>
   </section>
-  <section id="mock-panel" hidden aria-label="Kanken Level 7 mock test"><section id="exam-centre" aria-labelledby="ec-title"><small>漢検7級 · EXAMINATION CENTRE</small><h2 id="ec-title">Prepare with confidence</h2><p>Unofficial practice · Paper-first, digitally supported</p><div class="ec-stats"><div><small>Sections</small><strong id="ec-sections">—</strong></div><div><small>Questions</small><strong id="ec-questions">—</strong></div><div><small>Points</small><strong id="ec-points">—</strong></div><div><small>Time</small><strong>60 min</strong></div></div><p id="ec-id" role="status">Preparing examination…</p><div class="ec-modes"><article><h3><i class="hgi-stroke hgi-printer" aria-hidden="true"></i> Paper examination</h3><p>Matching question paper, blank answer sheet and answer key.</p><button id="mobile-pdf-btn" type="button"><i class="ksh-hgi hgi-stroke hgi-download-01" aria-hidden="true"></i>Download Vertical PDF</button><button id="print-btn"><i class="ksh-hgi hgi-stroke hgi-printer" aria-hidden="true"></i>A4 Exam PDF</button><label style="display:block;margin:8px 0">Paper size <select id="ex2-paper-size"><option value="A4">A4 landscape</option><option value="B4">B4 landscape</option></select></label><label style="display:block;margin:8px 0">PDF contents <select id="ex2-paper-part"><option value="all">Complete exam package</option><option value="questions">Question paper only</option><option value="sheet">Blank answer sheet</option><option value="key">Answer key</option></select></label><button id="ec-preview" disabled>Preview current paper</button></article><article><h3><i class="hgi-stroke hgi-file-01" aria-hidden="true"></i> Digital examination</h3><p>Timed practice with automatic grading and section feedback.</p><button id="online-start">Start online exam (60 min)</button></article></div><details><summary>Examination configuration</summary><p>Level 7 · Full syllabus · Fixed section structure. Generate a fresh paper using the existing engine.</p><button id="regenerate-btn">Generate New Paper</button></details><details><summary>Results and readiness</summary><p id="ec-readiness"></p><div id="ec-parts"></div><div id="ec-history"></div><small>History shows completed attempts on this device. Older results may not have an exam ID. Readiness is a practice indicator, not a prediction.</small></details></section>
+  <section id="mock-panel" hidden aria-label="Kanken Level 7 mock test"><section id="exam-centre" aria-labelledby="ec-title"><small>漢検7級 · EXAMINATION CENTRE</small><h2 id="ec-title">Prepare with confidence</h2><p>Unofficial practice · Paper-first, digitally supported</p><div id="ksh-l6-selector" aria-label="Examination level"><span>7級 · 模擬試験</span><button id="ksh-l6-open" type="button" aria-haspopup="dialog">6級 · 出題範囲（準備中）</button></div><div class="ec-stats"><div><small>Sections</small><strong id="ec-sections">—</strong></div><div><small>Questions</small><strong id="ec-questions">—</strong></div><div><small>Points</small><strong id="ec-points">—</strong></div><div><small>Time</small><strong>60 min</strong></div></div><p id="ec-id" role="status">Preparing examination…</p><div class="ec-modes"><article><h3><i class="hgi-stroke hgi-printer" aria-hidden="true"></i> Paper examination</h3><p>Matching question paper, blank answer sheet and answer key.</p><button id="mobile-pdf-btn" type="button"><i class="ksh-hgi hgi-stroke hgi-download-01" aria-hidden="true"></i>Download Vertical PDF</button><button id="print-btn"><i class="ksh-hgi hgi-stroke hgi-printer" aria-hidden="true"></i>A4 Exam PDF</button><label style="display:block;margin:8px 0">Paper size <select id="ex2-paper-size"><option value="A4">A4 landscape</option><option value="B4">B4 landscape</option></select></label><label style="display:block;margin:8px 0">PDF contents <select id="ex2-paper-part"><option value="all">Complete exam package</option><option value="questions">Question paper only</option><option value="sheet">Blank answer sheet</option><option value="key">Answer key</option></select></label><button id="ec-preview" disabled>Preview current paper</button></article><article><h3><i class="hgi-stroke hgi-file-01" aria-hidden="true"></i> Digital examination</h3><p>Timed practice with automatic grading and section feedback.</p><button id="online-start">Start online exam (60 min)</button></article></div><details><summary>Examination configuration</summary><p>Level 7 · Full syllabus · Fixed section structure. Generate a fresh paper using the existing engine.</p><button id="regenerate-btn">Generate New Paper</button></details><details><summary>Results and readiness</summary><p id="ec-readiness"></p><div id="ec-parts"></div><div id="ec-history"></div><small>History shows completed attempts on this device. Older results may not have an exam ID. Readiness is a practice indicator, not a prediction.</small></details></section>
     <button id="back-btn" hidden>← Study Cards</button><details id="ec-preview-panel"><summary>Examination preview</summary><div class="mock-toolbar ec-preview-actions"><button id="mobile-view-btn" type="button" aria-pressed="false">Landscape view</button><button id="answers-btn">Show Answer Key</button></div></details><details id="ec-source-details"><summary>Examination details &amp; source credits</summary><span id="mock-info"></span></details>
     <p id="mobile-exam-tip">Read the exam in a native vertical Japanese portrait layout below. Tap <strong>Landscape view</strong> to see the original two-page PC layout. The PDF buttons are separate from this screen view.</p><div id="mobile-screen-paper" aria-label="Mobile-friendly portrait exam preview"></div><div id="online-tools" class="learn-panel"><button id="online-close" hidden>Return to paper view</button><div id="online-content" hidden></div></div><div id="mock-paper"></div><div id="mobile-print-paper" aria-hidden="true"></div><div id="mock-answers" hidden></div>
   </section>
@@ -3084,5 +3084,171 @@ $('ksh-reset').onclick=()=>{if($('ksh-email').reportValidity())run(()=>sdk.sendP
 $('ksh-signout').onclick=()=>run(()=>sdk.signOut(auth));
 }catch(e){if(KSHScope){alert('Account verification unavailable. Reconnect and reload. Local records retained.');return}msg(explain(e)+' Guest learning remains available.');}})();
 })();
-</script></body>
+</script>
+<!-- KSH LEVEL6 FOUNDATION START -->
+<script id="ksh-l6-foundation-core">
+/* V1.9.5.0 — factual curriculum mapping; no question-bank or exam engine. */
+(() => {
+  'use strict';
+  const data = {
+  "grades": {
+    "1": "一右雨円王音下火花貝学気九休玉金空月犬見五口校左三山子四糸字耳七車手十出女小上森人水正生青夕石赤千川先早草足村大男竹中虫町天田土二日入年白八百文木本名目立力林六",
+    "2": "引羽雲園遠何科夏家歌画回会海絵外角楽活間丸岩顔汽記帰弓牛魚京強教近兄形計元言原戸古午後語工公広交光考行高黄合谷国黒今才細作算止市矢姉思紙寺自時室社弱首秋週春書少場色食心新親図数西声星晴切雪船線前組走多太体台地池知茶昼長鳥朝直通弟店点電刀冬当東答頭同道読内南肉馬売買麦半番父風分聞米歩母方北毎妹万明鳴毛門夜野友用曜来里理話",
+    "3": "悪安暗医委意育員院飲運泳駅央横屋温化荷界開階寒感漢館岸起期客究急級宮球去橋業曲局銀区苦具君係軽血決研県庫湖向幸港号根祭皿仕死使始指歯詩次事持式実写者主守取酒受州拾終習集住重宿所暑助昭消商章勝乗植申身神真深進世整昔全相送想息速族他打対待代第題炭短談着注柱丁帳調追定庭笛鉄転都度投豆島湯登等動童農波配倍箱畑発反坂板皮悲美鼻筆氷表秒病品負部服福物平返勉放味命面問役薬由油有遊予羊洋葉陽様落流旅両緑礼列練路和",
+    "4": "愛案以衣位茨印英栄媛塩岡億加果貨課芽賀改械害街各覚潟完官管関観願岐希季旗器機議求泣給挙漁共協鏡競極熊訓軍郡群径景芸欠結建健験固功好香候康佐差菜最埼材崎昨札刷察参産散残氏司試児治滋辞鹿失借種周祝順初松笑唱焼照城縄臣信井成省清静席積折節説浅戦選然争倉巣束側続卒孫帯隊達単置仲沖兆低底的典伝徒努灯働特徳栃奈梨熱念敗梅博阪飯飛必票標不夫付府阜富副兵別辺変便包法望牧末満未民無約勇要養浴利陸良料量輪類令冷例連老労録",
+    "5": "圧囲移因永営衛易益液演応往桜可仮価河過快解格確額刊幹慣眼紀基寄規喜技義逆久旧救居許境均禁句型経潔件険検限現減故個護効厚耕航鉱構興講告混査再災妻採際在財罪殺雑酸賛士支史志枝師資飼示似識質舎謝授修述術準序招証象賞条状常情織職制性政勢精製税責績接設絶祖素総造像増則測属率損貸態団断築貯張停提程適統堂銅導得毒独任燃能破犯判版比肥非費備評貧布婦武復複仏粉編弁保墓報豊防貿暴脈務夢迷綿輸余容略留領歴"
+  },
+  "independentGrade5Reference": "暴非停設招士航許解圧脈費提絶証支鉱境格囲務備程祖象史構均確移夢評適素賞志興禁額因迷貧統総条枝講句刊永綿布堂造状師告型幹営輸婦銅像常資混経慣衛余武導増情飼査潔眼易容復得則織示再件紀益略複毒測職似災険基液留仏独属制識妻検寄演領粉任率性質採限規応歴編燃損政舎際現喜往弁能貸勢謝在減技桜保破態精授財故義可墓犯団製修罪個逆仮報判断税述殺護久価豊版築責術雑効旧河防比貯績準酸厚救過貿肥張接序賛耕居快"
+};
+  const expected = Object.freeze({1:80,2:160,3:200,4:202,5:193});
+  const grade5Independent = data.independentGrade5Reference;
+  const grades = Object.freeze({...data.grades});
+  const sourceRecords = [
+    {id:'MEXT-ALLOCATION',url:'https://www.mext.go.jp/content/20230120-mxt_kyoiku02-100002604_01.pdf',detail:'学年別漢字配当表, printed pp. 42–44; factual grade allocation'},
+    {id:'KANKEN-LEVEL6',url:'https://www.kanken.or.jp/kanken/outline/data/outline_degree_national_list20200217.pdf',detail:'Page 6, Grade 5 allocation independently reconciled'},
+    {id:'KANKEN-SCOPE',url:'https://www.kanken.or.jp/kanken/grades/overview/',detail:'6級 scope, competencies and approximate pass criterion'},
+    {id:'KANKEN-BLUEPRINT',url:'https://www.kanken.or.jp/kanken/grades/sample/data/outline_degree_example_6m_3.pdf',detail:'Public sample consulted for structural requirements only'},
+    {id:'KANKEN-KEY',url:'https://www.kanken.or.jp/kanken/grades/sample/data/outline_degree_example_6k_3.pdf',detail:'Public answer sample consulted for response types only'},
+    {id:'KANKEN-TIME',url:'https://www.kanken.or.jp/kanken/topics/data/kenteitoujitsu.pdf',detail:'Published exam duration'}
+  ];
+  const rawBlueprint = [
+ {"id":"I","label":"読み","type":"reading","groups":[20],"pointsPerResponse":1,"responseTypes":["kana"],"targetPolicy":"target-reading"},
+ {"id":"II","label":"送り仮名","type":"okurigana","groups":[5],"pointsPerResponse":2,"responseTypes":["kana"],"targetPolicy":"correct-inflection"},
+ {"id":"III","label":"部首・部首名","type":"radical-name-and-glyph","groups":[2,2,2,2,2],"pointsPerResponse":1,"responseTypes":["radical-choice","radical-glyph"],"targetPolicy":"same-radical-pairs"},
+ {"id":"IV","label":"筆順・画数","type":"stroke-order-and-count","groups":[2,2,2,2,2],"pointsPerResponse":1,"responseTypes":["stroke-index","stroke-count"],"targetPolicy":"verified-stroke-diagram"},
+ {"id":"V","label":"熟語の構成","type":"compound-structure","groups":[10],"pointsPerResponse":2,"responseTypes":["structure-choice"],"targetPolicy":"four-semantic-relationship-categories"},
+ {"id":"VI","label":"三字熟語","type":"three-kanji-compound","groups":[10],"pointsPerResponse":2,"responseTypes":["kanji"],"targetPolicy":"single-missing-kanji"},
+ {"id":"VII","label":"対義語・類義語","type":"antonyms-and-synonyms","groups":[5,5],"pointsPerResponse":2,"responseTypes":["kanji"],"targetPolicy":"five-antonyms-five-synonyms"},
+ {"id":"VIII","label":"共通する読み","type":"common-reading-compounds","groups":[3,3],"pointsPerResponse":2,"responseTypes":["kanji"],"targetPolicy":"two-sets-three-responses-from-choice-pool"},
+ {"id":"IX","label":"音読み・訓読み","type":"reading-classification","groups":[10],"pointsPerResponse":2,"responseTypes":["reading-class-choice"],"targetPolicy":"on-on-on-kun-kun-kun-kun-on"},
+ {"id":"X","label":"同じ読みの漢字","type":"homophone-writing","groups":[2,2,2,3],"pointsPerResponse":2,"responseTypes":["kanji"],"targetPolicy":"four-same-reading-groups"},
+ {"id":"XI","label":"書き取り","type":"kanji-writing","groups":[20],"pointsPerResponse":2,"responseTypes":["kanji-fragment"],"targetPolicy":"exact-marked-answer-fragment"}
+]
+;
+  const deepFreeze = o => { if(o && typeof o==='object' && !Object.isFrozen(o)){Object.values(o).forEach(deepFreeze);Object.freeze(o);}return o; };
+  const sameSet = (a,b) => a.length===b.length && new Set(a).size===a.length && new Set(b).size===b.length && [...a].every(x=>b.includes(x));
+  const validateSyllabus = (candidate=grades) => {
+    const errors=[], seen=new Set();
+    if(!candidate || typeof candidate!=='object')return deepFreeze({ok:false,total:0,newCount:0,errors:['Invalid grade map']});
+    if(Object.keys(candidate).sort().join(',')!=='1,2,3,4,5')errors.push('Unexpected grade keys');
+    for(const [grade,n] of Object.entries(expected)){
+      const raw=candidate[grade];
+      if(typeof raw!=='string'){errors.push('Missing grade '+grade);continue;}
+      const chars=[...raw];
+      if(chars.length!==n)errors.push('Grade '+grade+' count');
+      if(new Set(chars).size!==n)errors.push('Grade '+grade+' duplicate');
+      if(chars.some(c=>!/^\p{Unified_Ideograph}$/u.test(c)))errors.push('Grade '+grade+' invalid character');
+      if(!sameSet(raw,grades[grade]))errors.push('Grade '+grade+' allocation differs from reference');
+      for(const c of chars){if(seen.has(c))errors.push('Repeated across grades '+c);seen.add(c);}
+    }
+    if(seen.size!==835)errors.push('Cumulative count');
+    if(typeof candidate[5]!=='string'||!sameSet(candidate[5],grade5Independent))errors.push('Grade 5 independent reconciliation');
+    return deepFreeze({ok:errors.length===0,total:seen.size,newCount:typeof candidate[5]==='string'?[...candidate[5]].length:0,errors});
+  };
+  const blueprint=deepFreeze(rawBlueprint.map(s=>({...s,scoredResponses:s.groups.reduce((a,b)=>a+b,0),maxPoints:s.groups.reduce((a,b)=>a+b,0)*s.pointsPerResponse,sourceId:'KANKEN-BLUEPRINT',status:'SPECIFICATION_ONLY'})));
+  const validateBlueprint=(candidate=blueprint)=>{
+    const errors=[];
+    if(!Array.isArray(candidate)||candidate.length!==11)return deepFreeze({ok:false,scoredResponses:0,maxPoints:0,errors:['Expected 11 sections']});
+    let responses=0,points=0;
+    candidate.forEach((s,i)=>{
+      const ref=blueprint[i];
+      if(!s||typeof s!=='object'){errors.push('Invalid section '+i);return;}
+      if(s.id!==ref.id||s.type!==ref.type||s.label!==ref.label||s.sourceId!==ref.sourceId||s.status!=='SPECIFICATION_ONLY'||s.targetPolicy!==ref.targetPolicy||JSON.stringify(s.responseTypes)!==JSON.stringify(ref.responseTypes)||JSON.stringify(s.groups)!==JSON.stringify(ref.groups)||s.pointsPerResponse!==ref.pointsPerResponse){errors.push('Section specification mismatch '+i);return;}
+      const n=s.groups.reduce((a,b)=>a+b,0),p=n*s.pointsPerResponse;
+      if(s.scoredResponses!==n||s.maxPoints!==p)errors.push('Section totals mismatch '+i);
+      responses+=n;points+=p;
+    });
+    if(responses!==120||points!==200)errors.push('Blueprint totals');
+    return deepFreeze({ok:errors.length===0,scoredResponses:responses,maxPoints:points,errors});
+  };
+  const membership=new Map(Object.entries(grades).flatMap(([g,chars])=>[...chars].map(c=>[c,Number(g)])));
+  const gradeOf=c=>membership.get(c)??null;
+  const isAllowed=c=>membership.has(c);
+  const isNew=c=>gradeOf(c)===5;
+  const inspectText=(input)=>{
+    if(typeof input!=='string')return deepFreeze({ok:false,disallowed:[],error:'Expected string'});
+    const disallowed=[];let previousAllowed=false;
+    for(const c of input){
+      if(c==='々'){if(!previousAllowed)disallowed.push(c);previousAllowed=false;continue;}
+      if(/\p{Script=Han}/u.test(c)){if(!isAllowed(c))disallowed.push(c);previousAllowed=isAllowed(c);}
+      else previousAllowed=false;
+    }
+    return deepFreeze({ok:disallowed.length===0,disallowed:[...new Set(disallowed)]});
+  };
+  const recordFor=c=>{const g=gradeOf(c);return g===null?null:deepFreeze({id:'MEXT-G'+g+'-U+'+c.codePointAt(0).toString(16).toUpperCase().padStart(4,'0'),kanji:c,grade:g,newTarget:g===5,sourceIds:g===5?['MEXT-ALLOCATION','KANKEN-LEVEL6']:['MEXT-ALLOCATION'],contentStatus:'SYLLABUS_ONLY'});};
+  const checks=deepFreeze({syllabus:validateSyllabus(),blueprint:validateBlueprint()});
+  const gate=deepFreeze({questionBankReady:false,generationEnabled:false,printEnabled:false,gradingEnabled:false,commercialReleaseAllowed:false,reason:'LEVEL6_QUESTION_BANK_NOT_READY',nextPhase:'V1.9.5.1'});
+  const assertReady=()=>{const e=new Error('Level 6 examination generation is not available in this foundation release.');e.code=gate.reason;throw e;};
+  const api=deepFreeze({version:'V1.9.5.0',level:6,newCount:193,cumulativeCount:835,durationMinutes:60,maximumPoints:200,approximatePassPercent:70,practicePassBenchmark:140,grades,blueprint,sources:sourceRecords,checks,gate,gradeOf,isAllowed,isNew,inspectText,recordFor,validateSyllabus,validateBlueprint,assertReady});
+  Object.defineProperty(globalThis,'KSHLevel6Foundation',{value:api,writable:false,configurable:false});
+})();
+</script>
+<style id="ksh-l6-foundation-style">
+@media screen{
+#ksh-l6-selector{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 16px}
+#ksh-l6-selector span{font-weight:650;color:var(--text)}
+#ksh-l6-open,#ksh-l6-dialog button{font:inherit;min-height:40px;padding:8px 14px;border:1px solid var(--border,#cbd5e1);border-radius:9px;color:var(--text,#0f172a);background:var(--card-bg,#fff);cursor:pointer}
+#mock-panel.online-active #ksh-l6-selector{display:none}
+#ksh-l6-dialog{box-sizing:border-box;width:min(820px,calc(100% - 24px));max-height:calc(100% - 32px);padding:clamp(14px,3vw,24px);border:1px solid var(--border,#cbd5e1);border-radius:16px;background:var(--card-bg,#fff);color:var(--text,#0f172a);overflow:auto;box-shadow:0 20px 80px #0005}
+#ksh-l6-dialog::backdrop{background:#0f172a99}
+#ksh-l6-dialog h2,#ksh-l6-dialog h3{margin:0 0 8px}
+#ksh-l6-dialog p{margin:8px 0 14px}
+#ksh-l6-dialog .l6-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+#ksh-l6-dialog .l6-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px;margin:14px 0}
+#ksh-l6-dialog .l6-stats div{border:1px solid var(--border,#cbd5e1);border-radius:10px;padding:12px}
+#ksh-l6-dialog .l6-stats strong{display:block;font-size:1.45rem}
+#ksh-l6-dialog .l6-notice{border-left:3px solid #2563eb;padding:10px 12px;background:var(--bg,#f1f5f9);border-radius:6px}
+#ksh-l6-dialog .l6-filter{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+#ksh-l6-dialog :is(input,select){font:inherit;background:var(--card-bg,#fff);color:var(--text,#0f172a);border:1px solid var(--border,#cbd5e1);border-radius:8px;padding:8px;max-width:100%;box-sizing:border-box}
+#ksh-l6-dialog input{flex:1;min-width:110px}
+#ksh-l6-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin:12px 0}
+#ksh-l6-grid span{display:grid;place-items:center;min-height:44px;border:1px solid var(--border,#cbd5e1);border-radius:7px;font-size:1.35rem}
+#ksh-l6-dialog details{margin:14px 0}#ksh-l6-dialog summary{cursor:pointer;font-weight:650}
+#ksh-l6-dialog table{border-collapse:collapse;width:100%;margin-top:8px;font-size:.86rem}
+#ksh-l6-dialog th,#ksh-l6-dialog td{padding:6px 4px;text-align:left;border-bottom:1px solid var(--border,#cbd5e1)}
+#ksh-l6-dialog .l6-table-wrap{overflow-x:auto}
+#ksh-l6-dialog a{color:#2563eb}html.v3-dark #ksh-l6-dialog a{color:#93c5fd}
+}
+@media print{#ksh-l6-selector,#ksh-l6-dialog{display:none!important}}
+</style>
+<dialog id="ksh-l6-dialog" aria-labelledby="ksh-l6-title" lang="ja">
+  <div class="l6-head"><div><small>Level 6 · V1.9.5.0</small><h2 id="ksh-l6-title">漢検6級 — 出題範囲</h2></div><button type="button" id="ksh-l6-close" autofocus>7級に戻る</button></div>
+  <p class="l6-notice" id="ksh-l6-status">準備中：模擬試験・採点・PDF出力はまだ利用できません。<br>Foundation only — Level 7 remains available.</p>
+  <div class="l6-stats"><div><small>新出漢字</small><strong id="l6-new">—</strong></div><div><small>対象漢字</small><strong id="l6-total">—</strong></div><div><small>大問</small><strong id="l6-sections">—</strong></div><div><small>満点</small><strong id="l6-points">—</strong></div><div><small>検定時間</small><strong id="l6-time">—</strong></div></div>
+  <h3>漢字一覧</h3>
+  <div class="l6-filter"><label for="ksh-l6-grade">学年</label><select id="ksh-l6-grade"><option value="5">5年生（新出）</option><option value="all">1〜5年生</option><option value="1">1年生</option><option value="2">2年生</option><option value="3">3年生</option><option value="4">4年生</option></select><input id="ksh-l6-search" type="search" aria-label="漢字検索" placeholder="漢字で検索"></div>
+  <p id="ksh-l6-count" role="status"></p><div id="ksh-l6-grid" aria-label="漢字一覧"></div>
+  <details><summary>出題構成（参考）</summary><p>120解答・200点 / 合格の目安：約140点（70%程度）。KSH独自の模擬試験設計用、公式問題の転載ではありません。</p><div class="l6-table-wrap"><table><thead><tr><th scope="col">大問</th><th scope="col">分野</th><th scope="col">解答数</th><th scope="col">配点</th></tr></thead><tbody id="ksh-l6-blueprint"></tbody></table></div></details>
+  <details><summary>出典</summary><ul id="ksh-l6-sources"></ul></details>
+</dialog>
+<script id="ksh-l6-foundation-ui">
+(() => {
+  'use strict';
+  const f=globalThis.KSHLevel6Foundation;
+  const $=id=>document.getElementById(id),dialog=$('ksh-l6-dialog'),open=$('ksh-l6-open'),status=$('ksh-l6-status');
+  if(!f||!dialog||!open)return;
+  if(!f.checks.syllabus.ok||!f.checks.blueprint.ok){
+    open.disabled=true;status.textContent='出題範囲を確認できません。Level 6 validation failed.';return;
+  }
+  $('l6-new').textContent=f.newCount+'字';$('l6-total').textContent=f.cumulativeCount+'字';$('l6-sections').textContent=f.blueprint.length;$('l6-points').textContent=f.maximumPoints+'点';$('l6-time').textContent=f.durationMinutes+'分';
+  const render=()=>{
+    const selected=$('ksh-l6-grade').value,query=$('ksh-l6-search').value.trim();
+    const all=selected==='all'?Object.values(f.grades).join(''):f.grades[selected]||'';
+    const matches=[...all].filter(c=>!query||query.includes(c));
+    const grid=$('ksh-l6-grid'),fragment=document.createDocumentFragment();
+    for(const c of matches){const el=document.createElement('span');el.textContent=c;el.title=f.gradeOf(c)+'年生';fragment.append(el);}
+    grid.replaceChildren(fragment);$('ksh-l6-count').textContent=matches.length+' / '+[...all].length+'字'+(matches.length===0?' — 該当なし':'');
+  };
+  for(const s of f.blueprint){const tr=document.createElement('tr');for(const v of [s.id,s.label,s.scoredResponses,s.maxPoints]){const td=document.createElement('td');td.textContent=v;tr.append(td);}$('ksh-l6-blueprint').append(tr);}
+  for(const s of f.sources){const li=document.createElement('li'),a=document.createElement('a');a.textContent=s.detail;a.href=s.url;a.target='_blank';a.rel='noopener noreferrer';li.append(a);$('ksh-l6-sources').append(li);}
+  $('ksh-l6-grade').addEventListener('change',render);$('ksh-l6-search').addEventListener('input',render);
+  open.addEventListener('click',()=>{if(typeof dialog.showModal!=='function'){status.textContent='お使いのブラウザは対応していません。';return;}render();if(!dialog.open)dialog.showModal();});
+  $('ksh-l6-close').addEventListener('click',()=>dialog.close());
+  dialog.addEventListener('close',()=>open.focus());
+  render();
+})();
+</script>
+
+<!-- KSH LEVEL6 FOUNDATION END -->
+</body>
 </html>
