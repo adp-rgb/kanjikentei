@@ -1,5 +1,1 @@
-# BeeProject V3.1.0 — Advanced Content Coverage & Intelligent Question Bank Management
 
-Run locally: `python3 -m http.server 8000`, then open http://localhost:8000/. Open Question bank in the sidebar or mobile menu. Filter all 500 entries by subject, division/scope, topic, bank, format, editorial difficulty, source and quality. Use **Explore new division drills** for 48 independently authored additions. Reveal answers and references or practice up to ten matching distinct MCQs in a session-only drill. Coverage priorities and quality review are shown below the results.
-
-V3.0.0 is the owner-accepted baseline. All accepted questions, IDs, progress keys, analytics and mock/arena behavior are preserved. New exercises are separate from accepted competition scoring. No paid dependency, API, GitHub commit, deployment, or commercial work. See QA_V3.1.0.md, RELEASE_V3.1.0.md and content/V310_SOURCE_USAGE.md. Keep legacy generation/Tailwind workflows disabled; candidate workflow remains manual read-only.
