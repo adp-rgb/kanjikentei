@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-release="V1.9.5.5">
+<html lang="en" data-release="V1.9.5.8">
 <head><script id="ksh-scope-v193">
 const KSHScope=((['localhost','127.0.0.1'].includes(location.hostname)||(location.hostname==='__KSH_LAN_HOST__'&&/^\d+\.\d+\.\d+\.\d+$/.test(location.hostname)))&&new URLSearchParams(location.search).get('emulator')==='1')?(sessionStorage.getItem('ksh.active.uid')||''):'';
 const KSHRaw=window.localStorage;
@@ -4004,7 +4004,7 @@ const p=globalThis.KSHLevel6PrintDraft,d=globalThis.KSHLevel6AssessmentDraft;
 if(!p||!d)return;
 const dialog=document.getElementById('ksh-l6-dialog'),small=dialog?.querySelector('.l6-head small');
 if(small)small.textContent='Level 6 · V1.9.5.3';
-if(new URLSearchParams(location.search).get('l6qa')!=='1')return;
+if(new URLSearchParams(location.search).get('l6qa')!=='1'||new URLSearchParams(location.search).get('l6legacy')!=='1')return;
 const qa=document.getElementById('ksh-l6-qa');if(!qa)return;
 const el=(tag,txt,cls)=>{const a=document.createElement(tag);if(txt!==undefined)a.textContent=txt;if(cls)a.className=cls;return a};
 const wrap=el('section');wrap.id='ksh-l6-print-qa';
@@ -4211,7 +4211,7 @@ const a=globalThis.KSHLevel6StudentQA,p=globalThis.KSHLevel6PrintDraft,d=globalT
 if(!a)return;
 const dialog=document.getElementById('ksh-l6-dialog'),small=dialog?.querySelector('.l6-head small');
 if(small)small.textContent='Level 6 · V1.9.5.4';
-if(new URLSearchParams(location.search).get('l6qa')!=='1')return;
+if(new URLSearchParams(location.search).get('l6qa')!=='1'||new URLSearchParams(location.search).get('l6legacy')!=='1')return;
 const qa=document.getElementById('ksh-l6-qa');if(!qa)return;
 const el=(tag,t,cls)=>{const x=document.createElement(tag);if(t!==undefined)x.textContent=t;if(cls)x.className=cls;return x};
 const button=(t,fn,primary=false)=>{const x=el('button',t,primary?'l6s-primary':'');x.type='button';x.addEventListener('click',fn);return x};
@@ -4544,5 +4544,1227 @@ render();
 </script>
 
 <!-- KSH V1955 CONTENT REVIEW END -->
+
+<!-- KSH V1956 CONTROLLED MIGRATION START -->
+
+<script id="ksh-l6-r56-assessment-core">
+/* Controlled V1.9.5.6 migration: only owner QA uses the corrected V1.9.5.5 bank. */
+(()=>{
+'use strict';
+const shadow=globalThis.KSHLevel6ReviewShadow, review=globalThis.KSHLevel6ContentReview;
+if(!shadow||!review||review.summary.records!==1122||review.summary.human_pending!==1122)return;
+const version='V1.9.5.6-qa',bankVersion=shadow.version;
+const freeze=o=>{if(o&&typeof o==='object'&&!Object.isFrozen(o)){Object.values(o).forEach(freeze);Object.freeze(o)}return o};
+const cache=new Map();
+function generate(seed){
+ if(!Number.isInteger(seed)||seed<0||seed>0xffffffff)throw Error('INVALID_SEED');
+ if(!cache.has(seed)){
+  const base=shadow.generate(seed);
+  if(cache.size>=48)cache.delete(cache.keys().next().value);
+  cache.set(seed,freeze({...base,version,bankVersion,id:'L6-R56-'+seed.toString(16).padStart(8,'0')}));
+ }
+ return cache.get(seed);
+}
+const validatePaper=p=>{try{return !!p&&p.version===version&&p.bankVersion===bankVersion&&JSON.stringify(p)===JSON.stringify(generate(p.seed))}catch{return false}};
+function scorePaper(p,answers={}){
+ if(!validatePaper(p))throw Error('INVALID_QA_SNAPSHOT');
+ return shadow.scorePaper(shadow.generate(p.seed),answers);
+}
+const gate=freeze({ownerReviewedAssessmentReady:true,studentGenerationEnabled:false,studentPrintEnabled:false,printEnabled:false,gradingEnabled:false,humanLinguisticReviewComplete:false,commercialReleaseAllowed:false});
+Object.defineProperty(globalThis,'KSHLevel6R56Assessment',{value:freeze({version,bankVersion,gate,bank:shadow.bank,data:shadow.data,blueprint:shadow.blueprint,generate,validatePaper,scorePaper}),writable:false,configurable:false});
+})();
+</script>
+
+<script id="ksh-l6-r56-print-core">
+/* Isolated Level 6 QA print module, V1.9.5.6. All V1.9.5.2 content and student/commercial gates remain closed. */
+(()=>{
+'use strict';
+const draft=globalThis.KSHLevel6R56Assessment,master=globalThis.KSHLevel6Master;
+if(!draft||!master||!master.checks.ok)return;
+const version='V1.9.5.6', formats={A4:[297,210],B4:[364,257]}, parts=['all','questions','sheet','key'];
+const freeze=o=>{if(o&&typeof o==='object'&&!Object.isFrozen(o)){Object.values(o).forEach(freeze);Object.freeze(o)}return o};
+const bank=new Map(Object.values(draft.bank).flat().map(x=>[x.id,x]));
+const fmt=n=>Number(n.toFixed(3)), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+const count=s=>[...String(s)].length;
+const num=q=>q.id.split('-').pop();
+const points=s=>s.groups.flatMap(g=>g.responses).reduce((n,q)=>n+q.points,0);
+const rows=s=>s.groups.flatMap(g=>g.responses);
+const validId=id=>typeof id==='string'&&/^\d{6}(?:_V0\.[1-9]\d*)?$/.test(id);
+const jstDay=date=>{const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Tokyo',year:'2-digit',month:'2-digit',day:'2-digit'}).formatToParts(date);const get=t=>p.find(x=>x.type===t).value;return get('year')+get('month')+get('day')};
+function allocateId(storage,date=new Date()){
+ const day=jstDay(date),key='ksh.level6.qa.print.sequence.'+day;
+ const current=storage.getItem(key),n=current===null?0:Number(current);
+ if(!Number.isSafeInteger(n)||n<0||n>=Number.MAX_SAFE_INTEGER||current!==null&&!/^\d+$/.test(current))throw Error('INVALID_PRINT_SEQUENCE');
+ storage.setItem(key,String(n+1));
+ if(storage.getItem(key)!==String(n+1))throw Error('PRINT_SEQUENCE_NOT_SAVED');
+ return day+(n?'_V0.'+n:'');
+}
+const validatePackage=p=>!!p&&Object.keys(p).length===6&&p.bankVersion===draft.bankVersion&&p.snapshotVersion===draft.version&&p.version===version&&p.status==='owner_qa_only'&&validId(p.id)&&draft.validatePaper(p.paper);
+const makePackage=(paper,id)=>{
+ if(!validId(id)||!draft.validatePaper(paper))throw Error('INVALID_PRINT_PACKAGE');
+ // Clone before freezing: callers cannot mutate the snapshot.
+ return freeze({version,bankVersion:draft.bankVersion,snapshotVersion:draft.version,status:'owner_qa_only',id,paper:JSON.parse(JSON.stringify(paper))});
+};
+const FONT='Noto Sans CJK JP, Hiragino Sans, Yu Gothic, Meiryo, sans-serif';
+const VERTICAL={'（':'︵','）':'︶','【':'︻','】':'︼','「':'﹁','」':'﹂','〈':'︿','〉':'﹀','ー':'︱','—':'︱','⇔':'↕','≈':'≒'};
+const unit=s=>[...String(s)].reduce((a,c)=>a+(/[\u0020-\u007E]/u.test(c)?.64:1),0);
+class Page{
+ constructor(pack,part,index,format){
+  this.pack=pack;this.part=part;this.index=index;this.format=format;this.out=[];this.bounds=[];this.responses=[];this.P={x:7,y:6,w:283,h:198};
+  this.rect(0,0,297,210,'white','none',0);
+  const name=part==='questions'?'問題用紙':part==='sheet'?'解答用紙':'模範解答';
+  this.h(8,7,'KANJI STUDY HUB',3.3,{bold:true});this.h(8,12,'6級　'+name,5.6,{bold:true});
+  this.h(148,7,'V1.9.5.6 / R55 QA',3.1,{anchor:'middle',bold:true,latin:true});this.h(289,7,'Exam ID: '+pack.id,3.5,{anchor:'end',bold:true,latin:true});
+  this.h(289,13,part==='questions'?'問題 '+index+' / 3　｜　120解答・200点':part==='sheet'?'受験者記入用　｜　120解答・200点':'採点確認用　｜　120解答・200点',3.2,{anchor:'end'});
+  this.line(8,20,289,20,'#26313b',.5);
+  if(part==='questions')this.h(8,21.5,'答えは別紙の解答用紙に書くこと。',3.1);
+  this.line(8,201,289,201,'#68727a',.23);
+  this.h(8,202.2,'開発確認用・未校閲／非公式・配布不可',2.6,{bold:true});
+  if(part==='questions'&&index===1)this.h(98,202.2,'筆順: KanjiVG (kanjivg.tagaini.net) / CC BY-SA 3.0 / Ulrich Apel・contributors / 線幅変更',2.35);
+  this.h(289,202.2,pack.id,2.6,{anchor:'end',latin:true});this.h(289-unit(pack.id)*2.6-3,202.2,format+'　'+partLabel(part,index),2.6,{anchor:'end'});
+ }
+ raw(s){this.out.push(s)}
+ rect(x,y,w,h,fill='none',stroke='#63727a',sw=.25){this.raw(`<rect x="${fmt(x)}" y="${fmt(y)}" width="${fmt(w)}" height="${fmt(h)}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`)}
+ line(x,y,x2,y2,stroke='#63727a',sw=.25){this.raw(`<line x1="${fmt(x)}" y1="${fmt(y)}" x2="${fmt(x2)}" y2="${fmt(y2)}" stroke="${stroke}" stroke-width="${sw}"/>`)}
+ box(kind,x,y,w,h,scope,minSize){this.bounds.push({kind,x:fmt(x),y:fmt(y),w:fmt(w),h:fmt(h),scope:scope||'page',...(minSize?{font:fmt(minSize)}:{})})}
+ h(x,y,txt,size,opt={}){
+  const w=unit(txt)*size,anchor=opt.anchor||'start',left=anchor==='middle'?x-w/2:anchor==='end'?x-w:x;
+  this.box('text',left,y,w,size*1.08,opt.scope,size);
+  this.raw(`<text x="${fmt(x)}" y="${fmt(y+size*.89)}" font-size="${fmt(size)}" text-anchor="${anchor}" font-weight="${opt.bold?'700':'400'}"${opt.latin?' font-family="DejaVu Sans, Arial, sans-serif"':''} fill="${opt.color||'#111'}">${esc(txt)}</text>`);
+ }
+ // Vertical Japanese glyph layout, right-to-left columns. Explicit vector positions preserve tatechuyoko and avoid browser writing-mode variation.
+ v(cx,top,txt,size,maxH,opt={}){
+  const glyphs=[...String(txt)],pitch=opt.pitch||1.09;
+  if(!glyphs.length)return;
+  const f=Math.min(size,maxH/(glyphs.length*pitch)),height=glyphs.length*f*pitch;
+  if(f<(opt.min||2.75))throw Error('VERTICAL_TYPE_TOO_SMALL '+txt+' '+f);
+  this.box('text',cx-f*.57,top,f*1.14,height,opt.scope,f);
+  for(let i=0;i<glyphs.length;i++){
+   const c=glyphs[i],punct='、。'.includes(c),x=cx+(punct?f*.19:0),y=top+i*f*pitch+f*.88-(punct?f*.22:0),val=VERTICAL[c]||c;
+   this.raw(`<text x="${fmt(x)}" y="${fmt(y)}" font-size="${fmt(f)}" text-anchor="middle" font-weight="${opt.bold?'700':'400'}"${opt.latin?' font-family="DejaVu Sans, Arial, sans-serif"':''} fill="${opt.color||'#111'}">${esc(val)}</text>`);
+  }
+ }
+ section(s,x,y,w,h,instruction){
+  const scope=s.id;this.raw('<g data-section="'+esc(s.id)+'">');this.rect(x,y,w,h,'none','#53616a',.32);
+  this.rect(x,y,w,7.5,'#e9ecee','#53616a',.25);
+  this.h(x+2,y+1.2,'（'+s.number+'）'+s.label,3.9,{bold:true,scope});
+  const rr=rows(s),marks='('+points(s)+') / '+rr[0].points+'×'+rr.length;
+  this.h(x+w-2,y+1.8,marks,3.1,{anchor:'end',scope});
+  if(instruction)this.h(x+2,y+9.2,instruction,3.0,{scope});
+  return {x,y,w,h,scope,innerX:x+2,innerW:w-4,contentY:y+15,contentBottom:y+h-2};
+ }
+ end(){this.raw('</g>')}
+ item(q,fn){this.responses.push(q.id);this.raw(`<g data-response-id="${esc(q.id)}" data-bank-id="${esc(q.bankId)}">`);fn();this.end()}
+ columns(s,n,fn,opt={}){
+  const x=s.innerX,w=s.innerW,cw=w/n,y=opt.y??s.contentY,b=opt.bottom??s.contentBottom;
+  for(let i=0;i<n;i++){const r=x+w-i*cw,l=r-cw,c=(l+r)/2;if(i)this.line(r,y,r,b,'#9ca6ad',.17);fn({x:l,w:cw,c,y,b,scope:s.scope},i)}
+ }
+ number(q,cx,y,scope){this.h(cx,y,num(q),3.1,{anchor:'middle',bold:true,scope})}
+ choiceGrid(s,choices,ncols,y,cellH,size,box=false){
+  const cw=s.innerW/ncols;
+  choices.forEach((o,i)=>{const x=s.innerX+s.innerW-(i%ncols+1)*cw,yy=y+Math.floor(i/ncols)*cellH;
+   if(box)this.rect(x+.2,yy+.15,cw-.4,cellH-.3,'#f7f8f8','#a1a9ae',.2);
+   this.h(x+cw/2,yy+.65,o.label+' '+o.value,size,{anchor:'middle',scope:s.scope})
+  });
+ }
+ diagram(g,cx,top,dim,scope){
+  const d=master.strokeFor(g.diagram.kanji);if(!d||d.paths.length!==+g.responses[1].answer)throw Error('STROKE_REFERENCE');
+  this.box('diagram',cx-dim/2,top,dim,dim,scope);
+  this.raw(`<g transform="translate(${fmt(cx-dim/2)} ${fmt(top)}) scale(${fmt(dim/109)})" data-diagram-id="${esc(g.diagram.id)}" data-highlight-index="${g.diagram.index}">`);
+  d.paths.forEach((p,i)=>{if(i+1!==g.diagram.index)this.raw(`<path d="${esc(p)}" fill="none" stroke="#9ba2a6" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>`)});
+  this.raw(`<path d="${esc(d.paths[g.diagram.index-1])}" fill="none" stroke="#101010" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`);
+  this.end();
+ }
+ svg(){
+  const [w,h]=formats[this.format];
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'mm" height="'+h+'mm" viewBox="0 0 297 210" preserveAspectRatio="xMidYMid meet" font-family="'+FONT+'" data-part="'+this.part+'" data-page="'+this.index+'">'+this.out.join('')+'</svg>'
+ }
+}
+const partLabel=(p,i)=>p==='questions'?'Q'+i+'/3':p==='sheet'?'答案':'解答';
+const source=q=>{const x=bank.get(q.bankId);if(!x)throw Error('MISSING_BANK_RECORD');return x};
+function readingColumn(p,box,q,main,reading,opt={}){
+ p.item(q,()=>{p.number(q,box.c,box.y+1,box.scope);
+ p.v(box.c-(reading?2.15:0),box.y+6,main,opt.size||4.55,box.b-box.y-7,{scope:box.scope,bold:!!opt.bold});
+ if(reading)p.v(box.c+3,box.y+7,reading,opt.readSize||3.1,box.b-box.y-8,{scope:box.scope,min:2.75});
+ });
+}
+function questions1(p,S){
+ let s=p.section(S[0],8,28,281,39,'熟語の読みをひらがなで書きましょう。');
+ p.columns(s,20,(b,i)=>{let q=rows(S[0])[i];readingColumn(p,b,q,source(q).word,'',{size:5.15})});p.end();
+ s=p.section(S[1],198,69,91,130,'小さい読みを手がかりに、□に送りがなを書こう。');
+ p.columns(s,5,(b,i)=>{const q=rows(S[1])[i],x=source(q);readingColumn(p,b,q,x.prefix+x.kanji+'□'+x.suffix,x.reading,{size:4.25,readSize:3.1})});
+ p.end();
+ s=p.section(S[2],99,69,97,130,'共通する部首の名前（記号）と形。');
+ p.choiceGrid(s,S[2].choices,2,s.contentY,6,3.05,true);
+ const start=s.contentY+33;
+ p.columns(s,5,(b,i)=>{
+  const g=S[2].groups[i],x=source(g.responses[0]);
+  p.h(b.c,b.y+1,'組 '+(i+1),2.9,{anchor:'middle',scope:b.scope,bold:true});
+  p.v(b.c,b.y+8,x.pair.join('・'),6.4,30,{scope:b.scope});
+  p.item(g.responses[0],()=>p.h(b.c,b.y+42,num(g.responses[0])+' 名',3.1,{anchor:'middle',scope:b.scope}));
+  p.item(g.responses[1],()=>p.h(b.c,b.y+50,num(g.responses[1])+' 形',3.1,{anchor:'middle',scope:b.scope}));
+ },{y:start});p.end();
+ s=p.section(S[3],8,69,89,130,'太い筆画の順番と全体の画数。');
+ const cw=s.innerW/3;
+ S[3].groups.forEach((g,i)=>{const r=Math.floor(i/3),col=i%3,cx=s.innerX+s.innerW-(col+.5)*cw,top=s.contentY+2+r*53;
+  p.h(cx,top,'組 '+(i+1),3.0,{anchor:'middle',scope:s.scope,bold:true});
+  p.diagram(g,cx,top+6,22,s.scope);
+  p.item(g.responses[0],()=>p.h(cx,top+30,num(g.responses[0])+' 筆順',3,{anchor:'middle',scope:s.scope}));
+  p.item(g.responses[1],()=>p.h(cx,top+36,num(g.responses[1])+' 画数',3,{anchor:'middle',scope:s.scope}));
+ });p.end();
+}
+function questions2(p,S){
+ let s=p.section(S[4],152,28,137,65,'熟語の組み立てに合う記号を書きましょう。');
+ p.choiceGrid(s,S[4].choices,2,s.contentY,6.2,2.85,true);
+ p.columns(s,10,(b,i)=>{const q=rows(S[4])[i];readingColumn(p,b,q,source(q).word,'',{size:4.7})},{y:s.contentY+15});p.end();
+ s=p.section(S[5],8,28,142,65,'読みを手がかりに、□に入る漢字を書きましょう。');
+ p.columns(s,10,(b,i)=>{const q=rows(S[5])[i],x=source(q);readingColumn(p,b,q,[...x.word].map((c,j)=>j===x.position?'□':c).join(''),x.reading,{size:4.8,readSize:3.15})});p.end();
+ s=p.section(S[6],138,95,151,104,'意味と読みを手がかりに、□の漢字を書きましょう。');
+ let n=0;
+ for(const g of S[6].groups){const x=s.innerX+s.innerW-(n+1)*s.innerW/2,w=s.innerW/2;
+  p.rect(x+.15,s.contentY,w-.3,6,'#f2f3f4','#a7b1b6',.23);
+  p.h(x+w/2,s.contentY+.9,g.prompt,3.15,{anchor:'middle',scope:s.scope,bold:true});
+  const b={...s,innerX:x,innerW:w,contentY:s.contentY+8};
+  p.columns(b,5,(c,i)=>{const q=g.responses[i],a=source(q),word=[...a.completion].map((z,j)=>j===a.position?'□':z).join('');
+   readingColumn(p,c,q,a.word+'・'+word,'□：'+a.hint,{size:4.6,readSize:3.1});
+  });n++;
+ }p.end();
+ s=p.section(S[7],8,95,128,104,'共通の読みをもつ漢字を選び、漢字で書きましょう。');
+ p.choiceGrid(s,S[7].choices,6,s.contentY,6.4,3.35,true);
+ homophones(p,s,S[7],s.contentY+15);p.end();
+}
+function homophones(p,s,section,top){
+ let offset=0;const total=rows(section).length;
+ for(const g of section.groups){const n=g.responses.length,w=s.innerW*n/total,x=s.innerX+s.innerW-s.innerW*offset/total-w;
+  p.rect(x+.14,top,w-.28,6,'#f1f3f4','#99a5ad',.2);
+  p.h(x+w/2,top+1,g.prompt.replace('共通の読み：','読み：'),3.1,{anchor:'middle',scope:s.scope,bold:true});
+  const b={...s,innerX:x,innerW:w,contentY:top+7};p.columns(b,n,(c,i)=>{
+   const q=g.responses[i],a=source(q);p.item(q,()=>{
+    p.number(q,c.c,c.y+1,c.scope);
+    // Right-hand main word, left-hand vertical explanatory clue. No answer is exposed.
+    p.v(c.c+2.5,c.y+6,'□'+a.suffix,4.55,c.b-c.y-7,{scope:c.scope,bold:true});
+    p.v(c.c-3,c.y+6,a.clue,3.0,c.b-c.y-7,{scope:c.scope,min:2.55});
+   })
+  });offset+=n;
+ }
+}
+function questions3(p,S){
+ let s=p.section(S[8],168,28,121,77,'読みの組み合わせに合う記号を書きましょう。');
+ p.choiceGrid(s,S[8].choices,4,s.contentY,6.2,3.2,true);
+ p.columns(s,10,(b,i)=>{const q=rows(S[8])[i],x=source(q);readingColumn(p,b,q,x.word,x.reading,{size:4.55,readSize:3.1})},{y:s.contentY+8});p.end();
+ s=p.section(S[9],8,28,158,77,'□に入る同音の漢字を解答用紙に書こう。');
+ homophones(p,s,S[9],s.contentY);p.end();
+ s=p.section(S[10],8,107,281,92,'【　】の中だけを漢字で書きましょう。');
+ p.columns(s,20,(b,i)=>{
+  const q=rows(S[10])[i],chars=[...q.prompt],maxH=b.b-b.y-7;
+  if(chars.length*4*1.09<=maxH){readingColumn(p,b,q,q.prompt,'',{size:4.0});return}
+  const lo=chars.indexOf('【'),hi=chars.indexOf('】');
+  const splits=Array.from({length:chars.length-1},(_,j)=>j+1).filter(j=>j<=lo||j>hi);
+  splits.sort((a,z)=>Math.abs(a-chars.length/2)-Math.abs(z-chars.length/2));
+  const n=splits[0];if(!n)throw Error('INVALID_MARKED_PROMPT');
+  p.item(q,()=>{p.number(q,b.c,b.y+1,b.scope);
+   p.v(b.c+2.9,b.y+6,chars.slice(0,n).join(''),4.0,maxH,{scope:b.scope});
+   p.v(b.c-2.9,b.y+6,chars.slice(n).join(''),4.0,maxH,{scope:b.scope});
+  });
+ });
+ p.end();
+}
+const SHEET_ROWS=[
+ {ids:[0],weights:[1],h:39},
+ {ids:[1,2,3],weights:[.20,.40,.40],h:30},
+ {ids:[4,5,6],weights:[1/3,1/3,1/3],h:30},
+ {ids:[7,8,9],weights:[.24,.40,.36],h:30},
+ {ids:[10],weights:[1],h:31}];
+function sheet(p,S,filled){
+ // Dedicated identification strip, aligned section scores, same cells on answer sheet and key.
+ if(!filled){let x=8;for(const [label,w] of [['氏名',103],['日付',73],['6級',33],['合計',66]]){p.rect(x,22,w,8,'none','#76818a',.25);p.h(x+2,23.6,label,3.2,{bold:label==='6級'});if(label==='合計'){p.line(x+18,28,x+40,28,'#76818a',.23);p.h(x+w-2,23.6,'／200点',3.2,{anchor:'end'})}x+=w+1.5}}
+ else {p.h(8,23,'配点は各大問の欄を参照。部首の小字は許容する別表記。',3.2);p.h(289,23,'合計　／200点',3.2,{anchor:'end',bold:true})}
+ let y=32.5;
+ for(const row of SHEET_ROWS){
+  const gap=1.4,W=281-gap*(row.ids.length-1);let right=289;
+  row.ids.forEach((idx,k)=>{
+   const s=S[idx],w=W*row.weights[k],x=right-w,h=row.h,questions=rows(s),cw=w/questions.length,scope=s.id;
+   p.raw('<g data-section="'+esc(s.id)+'">');p.rect(x,y,w,h,'none','#53616a',.28);p.rect(x,y,w,7,'#e9ecee','#53616a',.25);
+   const title='（'+s.number+'）'+s.label;
+   // Reserve separate score field. Score line is blank even on model answer.
+   p.h(right-1.6,y+1.3,title,3.15,{anchor:'end',bold:true,scope});
+   const sx=x+1.4,formula=questions[0].points+'×'+questions.length,ls=sx+unit(formula)*2.8+1,le=ls+5.8;p.h(sx,y+1.5,formula,2.8,{scope});p.line(ls,y+5.2,le,y+5.2,'#76818a',.23);p.h(le+1,y+1.5,'／'+points(s),2.8,{scope});
+   const bandY=y+7,bandH=5.1;
+   const groupLabel=(g,j)=>s.id==='III'?'名・形 '+(j+1):s.id==='IV'?'順・画 '+(j+1):s.id==='VII'?g.prompt:['VIII','X'].includes(s.id)?'組 '+(j+1):({I:'ひらがな',II:'送りがな',V:'記号',VI:'漢字',IX:'記号',XI:'指定の漢字'}[s.id]||'');
+   let off=0;for(let j=0;j<s.groups.length;j++){const g=s.groups[j],gw=g.responses.length*cw,gx=right-off*cw-gw;
+    p.rect(gx,bandY,gw,bandH,'#f8f9f9','#8b969e',.19);p.h(gx+gw/2,bandY+.8,groupLabel(g,j),2.65,{anchor:'middle',scope});
+    off+=g.responses.length;
+   }
+   questions.forEach((q,i)=>{
+    const cx=right-(i+.5)*cw,l=cx-cw/2,ny=bandY+bandH,bodyY=ny+5.2;
+    p.item(q,()=>{p.rect(l,ny,cw,h-(ny-y),'none','#89949c',.2);p.line(l,bodyY,l+cw,bodyY,'#9ca7af',.2);p.number(q,cx,ny+.85,scope);
+     if(filled){
+      // Two digit numbers, choice letters and single kanji are rendered horizontally, not vertically stacked.
+      const t=q.answer;
+      if(q.type==='radical'){p.h(cx,bodyY+1.1,t,4.4,{anchor:'middle',scope,bold:true});if(q.accepted.length>1)p.h(cx,bodyY+7.1,q.accepted.slice(1).join('・'),2.55,{anchor:'middle',scope});}
+      else if(q.type==='number'||q.type==='choice'||count(t)===1){p.h(cx,bodyY+2.8,t,4.4,{anchor:'middle',scope,bold:true})}
+      else p.v(cx,bodyY+1.3,t,4.0,y+h-bodyY-2.1,{scope,min:2.55,bold:true});
+     }
+    });
+   });
+   p.end();right=x-gap;
+  });y+=row.h+1.5;
+ }
+ if(y-1.5>200)throw Error('ANSWER_PAGE_OVERFLOW');
+}
+function layout(pack,format='A4',part='all'){
+ if(!validatePackage(pack))throw Error('INVALID_PRINT_PACKAGE');if(!Object.hasOwn(formats,format)||!parts.includes(part))throw Error('INVALID_PRINT_FORMAT');
+ const S=pack.paper.sections, pages=[];
+ if(part==='all'||part==='questions')for(let i=1;i<=3;i++){const p=new Page(pack,'questions',i,format);[questions1,questions2,questions3][i-1](p,S);pages.push(p)}
+ if(part==='all'||part==='sheet'){const p=new Page(pack,'sheet',1,format);sheet(p,S,false);pages.push(p)}
+ if(part==='all'||part==='key'){const p=new Page(pack,'key',1,format);sheet(p,S,true);pages.push(p)}
+ const serialized=pages.map(p=>({part:p.part,index:p.index,svg:p.svg(),responses:p.responses,bounds:p.bounds}));
+ const expected=S.flatMap(rows).map(q=>q.id);
+ for(const kind of ['questions','sheet','key']){
+  const pp=serialized.filter(p=>p.part===kind);if(!pp.length)continue;const seen=pp.flatMap(p=>p.responses);
+  if(seen.length!==120||new Set(seen).size!==120||seen.some((s,i)=>s!==expected[i]))throw Error('PRINT_RESPONSE_MAPPING '+kind);
+ }
+ for(const p of serialized){
+  // Programmatic geometry guard. Bounds are conservative estimates of text and diagram areas, not font-raster visual proof.
+  for(const b of p.bounds)if(b.x<4||b.y<4||b.x+b.w>293.01||b.y+b.h>208.01)throw Error('PRINT_OUT_OF_BOUNDS '+JSON.stringify(b));
+  for(let i=0;i<p.bounds.length;i++)for(let j=i+1;j<p.bounds.length;j++){
+   const a=p.bounds[i],b=p.bounds[j],ox=Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x),oy=Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y);
+   if(ox>.12&&oy>.12)throw Error('PRINT_TEXT_COLLISION '+JSON.stringify([a,b]));
+  }
+ }
+ return serialized;
+}
+function documentFor(pack,format='A4',part='all'){
+ const p=layout(pack,format,part),[w,h]=formats[format];
+ const name='Kanji Study Hub - Level 6 Mock Exam_'+pack.id+'_'+format+(part==='all'?'':part==='questions'?'_Questions':part==='sheet'?'_AnswerSheet':'_AnswerKey')+'_R56_QA';
+ const html='<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>'+esc(name)+'</title><style>@page{size:'+w+'mm '+h+'mm;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#edf1f5;color:#111}body{font-family:'+FONT+'}.sheet{width:'+w+'mm;height:'+h+'mm;margin:12px auto;background:white;box-shadow:0 2px 10px #0002;overflow:hidden}.sheet svg{width:100%;height:100%;display:block}.bar{position:sticky;top:0;z-index:2;padding:12px;background:#172554;color:white;text-align:center;font-size:14px}.bar button{margin-right:10px;padding:8px 15px;border:0;border-radius:6px;font-weight:bold;cursor:pointer}@media screen and (max-width:1200px){.sheet{width:min(100%,'+w+'mm);height:auto;aspect-ratio:'+w+'/'+h+'}}@media print{html,body{background:white}.bar{display:none}.sheet{margin:0;box-shadow:none;break-inside:avoid;width:'+w+'mm;height:calc('+h+'mm - .12mm)}.sheet+.sheet{break-before:page}}</style></head><body><div class="bar"><button onclick="window.print()">印刷 / PDF保存</button>'+esc(name)+'.pdf · '+p.length+' pages · ヘッダーとフッターをオフ、倍率100% / 開発確認用</div>'+p.map(a=>'<section class="sheet">'+a.svg+'</section>').join('')+'</body></html>';
+ return {name,html,pages:p};
+}
+const gate=freeze({ownerPrintPreviewReady:true,studentGenerationEnabled:false,studentPrintEnabled:false,gradingEnabled:false,humanLinguisticReviewComplete:false,commercialReleaseAllowed:false});
+Object.defineProperty(globalThis,'KSHLevel6R56Print',{value:freeze({version,gate,formats,parts,jstDay,allocateId,makePackage,validatePackage,layout,documentFor}),writable:false,configurable:false});
+})();
+</script>
+
+<script id="ksh-l6-r56-student-core">
+/* V1.9.5.6 digital assessment simulation. Owner-only QA; never enables public/paid/student release. */
+(()=>{
+'use strict';
+const draft=globalThis.KSHLevel6R56Assessment,print=globalThis.KSHLevel6R56Print,master=globalThis.KSHLevel6Master;
+if(!draft||!print||!master?.checks.ok)return;
+const version='V1.9.5.6',key='ksh.level6.owner-assessment.v1956',maxHistory=40,maxInput=48;
+const gate=Object.freeze({ownerDigitalAssessmentReady:true,studentGenerationEnabled:false,studentGradingEnabled:false,studentPrintEnabled:false,humanLinguisticReviewComplete:false,commercialReleaseAllowed:false});
+const clone=o=>JSON.parse(JSON.stringify(o)),freeze=o=>{if(o&&typeof o==='object'&&!Object.isFrozen(o)){Object.values(o).forEach(freeze);Object.freeze(o)}return o};
+const own=(o,k)=>Object.hasOwn(o,k),plain=o=>!!o&&typeof o==='object'&&!Array.isArray(o)&&Object.getPrototypeOf(o)===Object.prototype;
+const exact=(o,keys)=>plain(o)&&Object.keys(o).length===keys.length&&keys.every(k=>own(o,k));
+const safeint=n=>Number.isSafeInteger(n)&&n>=0;
+const isSeed=x=>Number.isInteger(x)&&x>=0&&x<=0xffffffff;
+const idOk=x=>typeof x==='string'&&/^\d{6}(?:_V0\.[1-9]\d*)?$/.test(x);
+const durationOk=n=>Number.isInteger(n)&&n>=5&&n<=120;
+const error=s=>{throw Error(s)};
+const paperCache=new Map(),getPaper=seed=>{
+ if(!isSeed(seed))error('INVALID_SEED');
+ if(!paperCache.has(seed)){if(paperCache.size>=48)paperCache.delete(paperCache.keys().next().value);paperCache.set(seed,draft.generate(seed))}
+ return paperCache.get(seed)
+};
+const flatten=p=>p.sections.flatMap(s=>s.groups.flatMap(g=>g.responses.map(q=>({s,g,q}))));
+const maps=new Map(),getMap=seed=>{if(!maps.has(seed)){if(maps.size>=48)maps.delete(maps.keys().next().value);maps.set(seed,new Map(flatten(getPaper(seed)).map(a=>[a.q.id,a])))}return maps.get(seed)};
+const empty=()=>({version,bankVersion:draft.bankVersion,snapshotVersion:draft.version,printVersion:print.version,revision:0,active:null,history:[]});
+const baseKeys=['id','seed','bankVersion','snapshotVersion','paperId','duration','started','deadline','lastSaved','answers'];
+const finishedKeys=[...baseKeys,'finished','reason'];
+const inputOk=v=>typeof v==='string'&&[...v].length<=maxInput&&v.length<=maxInput*2&&!/[\u0000-\u001f\u007f]/u.test(v);
+function assertRecord(r,complete){
+ if(!exact(r,complete?finishedKeys:baseKeys)||r.bankVersion!==draft.bankVersion||r.snapshotVersion!==draft.version||!idOk(r.id)||!isSeed(r.seed)||r.paperId!==getPaper(r.seed).id||!durationOk(r.duration)||!safeint(r.started)||!safeint(r.lastSaved)||r.lastSaved<r.started||r.deadline!==r.started+r.duration*60000||!safeint(r.deadline)||r.lastSaved>r.deadline||!plain(r.answers))error('INVALID_ATTEMPT');
+ if(print.jstDay(new Date(r.started))!==r.id.slice(0,6))error('INVALID_ATTEMPT_DATE');
+ const map=getMap(r.seed);
+ if(Object.keys(r.answers).length>120||Object.entries(r.answers).some(([k,v])=>!map.has(k)||!inputOk(v)))error('INVALID_ANSWERS');
+ if(complete&&(!safeint(r.finished)||r.finished!==r.lastSaved||!['submitted','time_expired'].includes(r.reason)||(r.reason==='time_expired'&&r.finished!==r.deadline)||(r.reason==='submitted'&&r.finished>=r.deadline)))error('INVALID_RESULT');
+ return r;
+}
+function validateState(s){
+ if(!exact(s,['version','bankVersion','snapshotVersion','printVersion','revision','active','history'])||s.version!==version||s.bankVersion!==draft.bankVersion||s.snapshotVersion!==draft.version||s.printVersion!==print.version||!safeint(s.revision)||!Array.isArray(s.history)||s.history.length>maxHistory||(s.active!==null&&s.history.length>=maxHistory))error('INVALID_LOCAL_HISTORY');
+ if(s.active!==null)assertRecord(s.active,false);
+ s.history.forEach(r=>assertRecord(r,true));
+ const ids=[...s.history.map(x=>x.id),...(s.active?[s.active.id]:[])];
+ if(new Set(ids).size!==ids.length)error('DUPLICATE_EXAM_ID');
+ return s;
+}
+function read(storage){
+ const raw=storage.getItem(key);let state;
+ if(raw===null)state=empty();else {if(typeof raw!=='string'||raw.length>2_000_000)error('INVALID_LOCAL_HISTORY');try{state=JSON.parse(raw)}catch{error('INVALID_LOCAL_HISTORY')}}
+ return freeze(validateState(state));
+}
+function write(storage,expected,next){
+ const current=read(storage);if(current.revision!==expected.revision||JSON.stringify(current)!==JSON.stringify(expected))error('STALE_TAB_RELOAD');
+ const n=clone(next);n.revision=expected.revision+1;validateState(n);
+ const value=JSON.stringify(n);storage.setItem(key,value);
+ if(storage.getItem(key)!==value)error('LOCAL_SAVE_FAILED');return freeze(n);
+}
+function clock(r,now){if(!safeint(now)||now<r.lastSaved)error('CLOCK_MOVED_BACKWARD');return now}
+function remaining(r,now){assertRecord(r,false);return Math.max(0,r.deadline-clock(r,now))}
+function begin(state,seed,duration,id,now){
+ validateState(state);if(state.active)error('ATTEMPT_ALREADY_ACTIVE');if(state.history.length>=maxHistory)error('HISTORY_FULL');
+ if(!safeint(now)||!durationOk(duration)||!isSeed(seed)||!idOk(id))error('INVALID_START');
+ // Exact canonical question & print snapshot. Both formats verified before persisted start in UI.
+ const attempt={id,seed,bankVersion:draft.bankVersion,snapshotVersion:draft.version,paperId:getPaper(seed).id,duration,started:now,deadline:now+duration*60000,lastSaved:now,answers:{}};
+ const n=clone(state);n.active=attempt;return freeze(validateState(n));
+}
+function answer(state,qid,value,now){
+ validateState(state);const r=state.active;if(!r)error('NO_ACTIVE_ATTEMPT');
+ if(clock(r,now)>=r.deadline)error('TIME_EXPIRED');
+ if(!getMap(r.seed).has(qid)||!inputOk(value))error('INVALID_RESPONSE');
+ const n=clone(state);if(value.trim())n.active.answers[qid]=value;else delete n.active.answers[qid];n.active.lastSaved=now;
+ return freeze(validateState(n));
+}
+function finish(state,now){
+ validateState(state);const r=state.active;if(!r)error('NO_ACTIVE_ATTEMPT');
+ clock(r,now);const finished=Math.min(now,r.deadline),reason=now>=r.deadline?'time_expired':'submitted';
+ const n=clone(state);n.active=null;n.history.unshift({...clone(r),lastSaved:finished,finished,reason});return freeze(validateState(n));
+}
+function clearHistory(state){validateState(state);if(state.active)error('ATTEMPT_ALREADY_ACTIVE');const n=clone(state);n.history=[];return freeze(n)}
+function abandon(state){validateState(state);if(!state.active)error('NO_ACTIVE_ATTEMPT');const n=clone(state);n.active=null;return freeze(n)}
+function packFor(record){assertRecord(record,own(record,'finished'));return print.makePackage(getPaper(record.seed),record.id)}
+function output(record,format,part){
+ if(!own(record,'finished')&&!['questions','sheet'].includes(part))error('ANSWER_KEY_AFTER_SUBMISSION');
+ return print.documentFor(packFor(record),format,part);
+}
+const getBank=new Map(Object.values(draft.bank).flat().map(x=>[x.id,x]));
+function explanation(s,g,q){
+ const b=getBank.get(q.bankId);
+ switch(s.id){
+ case 'I':return '熟語「'+b.word+'」の読みは「'+q.answer+'」です。';
+ case 'II':return '読み「'+b.reading+'」に対応する送り仮名は「'+q.answer+'」です。';
+ case 'III':return q.type==='choice'?'共通の部首名：'+s.choices.find(x=>x.label===q.answer).value:'共通の部首の形：'+q.accepted.join('・');
+ case 'IV':return q.type==='number'&&q===g.responses[0]?'太い筆画は'+q.answer+'画目です。':'全体の画数は'+q.answer+'画です。';
+ case 'V':return q.rationale||'熟語の構成：'+s.choices.find(x=>x.label===q.answer).value;
+ case 'VI':return '読み「'+b.reading+'」の熟語：'+b.word;
+ case 'VII':return (b.category==='ant'?'反対の意味：':'似た意味：')+b.word+'／'+b.completion;
+ case 'VIII':case 'X':return '共通の読み「'+b.reading+'」：'+q.answer+b.suffix+'（'+b.clue+'）';
+ case 'IX':return '読み「'+b.reading+'」の組み合わせ：'+s.choices.find(x=>x.label===q.answer).value;
+ case 'XI':return '指定された部分「'+b.reading+'」は「'+q.answer+'」と書きます。';
+ default:return '正答：'+q.answer;
+ }
+}
+function result(r){
+ assertRecord(r,true);const p=getPaper(r.seed),grade=draft.scorePaper(p,r.answers),rowsById=new Map(grade.sections.flatMap(s=>s.items.map(q=>[q.id,q])));
+ const items=flatten(p).map(({s,g,q})=>({...rowsById.get(q.id),section:s.id,max:q.points,prompt:q.prompt,groupPrompt:g.prompt,diagram:g.diagram?{...g.diagram}:null,choiceContext:(q.type==='choice'||s.id==='VIII')?s.choices.map(o=>({...o})):[],input:r.answers[q.id]||'',expected:q.answer,accepted:[...q.accepted],targets:[...q.targetKanji],bankId:q.bankId,sourceIds:[...q.sourceIds],explanation:explanation(s,g,q)}));
+ return freeze({id:r.id,seed:r.seed,bankVersion:r.bankVersion,snapshotVersion:r.snapshotVersion,paperId:r.paperId,reason:r.reason,elapsedSeconds:Math.floor((r.finished-r.started)/1000),total:grade.total,max:200,correct:items.filter(q=>q.correct).length,answered:items.filter(q=>q.input.trim()).length,sections:grade.sections.map(s=>({id:s.id,label:p.sections.find(x=>x.id===s.id).label,points:s.points,max:s.max})),items});
+}
+function dashboard(state){
+ validateState(state);const all=state.history.map(result),weak=new Map(),stats=new Map(draft.blueprint.map(s=>[s.id,{id:s.id,label:s.label,points:0,max:0}]));
+ for(const r of all){for(const s of r.sections){const t=stats.get(s.id);t.points+=s.points;t.max+=s.max}
+ for(const q of r.items)for(const c of q.targets){const t=weak.get(c)||{kanji:c,seen:0,missed:0};t.seen++;if(!q.correct)t.missed++;weak.set(c,t)}}
+ const recommendations=[...weak.values()].filter(x=>x.missed>0).sort((a,b)=>b.missed-a.missed||b.missed/b.seen-a.missed/a.seen||a.kanji.localeCompare(b.kanji,'ja')).map(x=>{
+  const r=master.recordFor(x.kanji);return {...x,rate:Math.round((x.seen-x.missed)/x.seen*100),on:r.on,kun:r.kun,vocabulary:master.vocabularyFor(x.kanji).slice(0,3).map(v=>({word:v.word,reading:v.reading}))}
+ });
+ return freeze({attempts:all.length,average:all.length?Math.round(all.reduce((n,r)=>n+r.total,0)/all.length*10)/10:null,best:all.length?Math.max(...all.map(r=>r.total)):null,trend:all.map(r=>({id:r.id,score:r.total,reason:r.reason})),sections:[...stats.values()].map(s=>({...s,percent:s.max?Math.round(s.points/s.max*100):null})),recommendations});
+}
+Object.defineProperty(globalThis,'KSHLevel6R56Student',{value:freeze({version,key,gate,maxHistory,maxInput,empty,read,write,validateState,begin,answer,remaining,finish,clearHistory,abandon,packFor,output,result,dashboard,getPaper,flatten}),writable:false,configurable:false});
+})();
+</script>
+<style>
+@media screen{
+#ksh-l6-r56-workspace{padding:12px;border:1px solid var(--border,#9aaac0);border-radius:10px;margin:10px 0}
+#ksh-l6-r56-workspace>h3{margin:6px 0}
+#ksh-l6-r56-workspace .r56-note{padding:10px;background:#fff4d6;color:#684700;border-radius:6px}
+#ksh-l6-r56-entry{margin:6px;padding:9px;cursor:pointer}
+#ksh-l6-r56-legacy{margin:12px 0;padding:10px;border:1px solid var(--border,#9aaac0);border-radius:8px}
+#ksh-l6-r56-legacy button,#ksh-l6-r56-legacy select{margin:4px;padding:6px}
+}
+@media print{#ksh-l6-r56-workspace,#ksh-l6-r56-entry{display:none!important}}
+</style>
+<script id="ksh-l6-r56-entry-ui">
+(()=>{
+'use strict';
+const params=new URLSearchParams(location.search),dialog=document.getElementById('ksh-l6-dialog');
+const small=dialog?.querySelector('.l6-head small');if(small)small.textContent='Level 6 · V1.9.5.6';
+if(params.get('l6qa')!=='1')return;
+const qa=document.getElementById('ksh-l6-qa'),open=document.getElementById('ksh-l6-open'),selector=document.getElementById('ksh-l6-selector');if(!qa||!open||!selector)return;
+const el=(tag,t)=>{const x=document.createElement(tag);if(t!==undefined)x.textContent=t;return x};
+const link=(txt,legacy)=>{const x=el('a',txt);const u=new URL(location.href);if(legacy)u.searchParams.set('l6legacy','1');else u.searchParams.delete('l6legacy');x.href=u.href;return x};
+const review=document.getElementById('ksh-l6-review'),warning=document.getElementById('ksh-l6-review-legacy-warning');
+qa.open=true;
+const entry=el('button','6級 校閲版・開発確認（V1.9.5.6）');entry.id='ksh-l6-r56-entry';entry.type='button';selector.append(entry);
+entry.addEventListener('click',()=>{open.click();qa.open=true;qa.scrollIntoView?.({block:'start'})});
+if(params.get('l6legacy')==='1'){
+ const note=el('p','旧版の回帰確認モード。既知の誤答あり。採点・印刷は旧版のまま。');
+ note.append(el('br'),link('校閲版 V1.9.5.6 に戻る',false));qa.querySelector('summary').after(note);return;
+}
+const old=el('details');old.id='ksh-l6-r56-old-preview';old.append(el('summary','旧版の問題プレビュー（回帰確認専用・既知の誤りあり）'));
+// Existing preview controls are retained, but not the default pathway.
+for(const item of [...qa.children])if(item.tagName!=='SUMMARY'&&item!==review&&item!==warning)old.append(item);
+const wrap=el('section');wrap.id='ksh-l6-r56-workspace';wrap.append(el('h3','6級 校閲候補版・評価とPDF（開発確認用）'));
+const note=el('p','V1.9.5.6 / R55 bank：1,122件、修正9件、人による内容校閲1,122件未完了。非公式。生徒利用・配布・公開・商用利用は禁止。');note.className='r56-note';wrap.append(note);
+if(review){review.open=true;wrap.append(review);
+ const label=review.querySelector('label[for="ksh-l6-review-seed"]');if(label)label.textContent='校閲用シード（下の印刷・試験へコピー可能）';
+ const reviewNote=review.querySelector('.review-note');if(reviewNote)reviewNote.textContent='校閲候補は新しいQA評価とPDFに連携します。旧版の採点履歴は変更していません。人による確認・商用利用許諾が完了するまで公開不可。';
+}
+if(warning){warning.textContent='旧版には送り仮名の既知の誤り（潔い・耕す・謝る）があります。旧版履歴の再採点・移行は行いません。';old.append(warning)}
+old.append(link('旧版の試験・履歴を開く（明示的に切替）',true));
+qa.append(wrap,old);
+const master=document.getElementById('ksh-l6-master-panel');if(master&&master.parentElement===qa.parentElement)master.before(qa);
+})();
+</script>
+<style id="ksh-l6-r56-print-css">
+@media screen{
+#ksh-l6-r56-print-qa{margin:16px 0;padding:15px;border:1px solid var(--border,#cbd5e1);border-radius:12px;background:var(--card-bg,#fff);color:var(--text,#111)}
+#ksh-l6-r56-print-qa h4{margin:0 0 8px}
+#ksh-l6-r56-print-qa .l6p-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+#ksh-l6-r56-print-qa input{max-width:160px}
+#ksh-l6-r56-print-qa .l6p-note{font-size:.87rem;line-height:1.6;color:var(--muted,#64748b)}
+#ksh-l6-r56-print-qa .l6p-status{font-weight:600;overflow-wrap:anywhere}
+}
+@media print{#ksh-l6-r56-print-qa{display:none!important}}
+</style>
+<script id="ksh-l6-r56-print-ui">
+(()=>{
+'use strict';
+const p=globalThis.KSHLevel6R56Print,d=globalThis.KSHLevel6R56Assessment;
+if(!p||!d)return;
+const dialog=document.getElementById('ksh-l6-dialog'),small=dialog?.querySelector('.l6-head small');
+if(small)small.textContent='Level 6 · V1.9.5.6';
+if(new URLSearchParams(location.search).get('l6qa')!=='1')return;
+const qa=document.getElementById('ksh-l6-r56-workspace');if(!qa)return;
+const el=(tag,txt,cls)=>{const a=document.createElement(tag);if(txt!==undefined)a.textContent=txt;if(cls)a.className=cls;return a};
+const wrap=el('section');wrap.id='ksh-l6-r56-print-qa';
+wrap.append(el('h4','6級 校閲候補版 印刷パッケージ（開発確認用）'));
+wrap.append(el('p','未校閲の問題です。生徒への配布・公開は不可。問題3枚・解答用紙1枚・模範解答1枚を同じIDで確認できます。','l6p-note'));
+const seedRow=el('div',undefined,'l6p-row'),seed=el('input');seed.id='ksh-l6-r56-print-seed';seed.type='number';seed.min='0';seed.max='4294967295';seed.step='1';seed.placeholder='ランダム';
+const seedLabel=el('label','シード（任意）');seedLabel.htmlFor=seed.id;
+const reuse=el('button','校閲シードを使う'),create=el('button','印刷用問題を確定');reuse.type=create.type='button';
+seedRow.append(seedLabel,seed,reuse,create);
+const output=el('div',undefined,'l6p-row'),size=el('select'),part=el('select');
+size.id='ksh-l6-r56-print-format';part.id='ksh-l6-r56-print-part';
+for(const value of ['A4','B4']){const o=el('option',value+' 横');o.value=value;size.append(o)}size.value='A4';
+for(const [value,label] of [['all','一式（5枚）'],['questions','問題のみ（3枚）'],['sheet','解答用紙のみ'],['key','模範解答のみ']]){const o=el('option',label);o.value=value;part.append(o)}part.value='all';
+const sl=el('label','用紙');sl.htmlFor=size.id;const pl=el('label','出力');pl.htmlFor=part.id;
+const open=el('button','印刷プレビュー / PDF');open.type='button';open.disabled=true;
+output.append(sl,size,pl,part,open);
+const status=el('p','先に印刷用問題を確定してください。','l6p-status');status.setAttribute('role','status');
+wrap.append(seedRow,output,status,el('p','PDFの保存先・ファイル名はブラウザの印刷画面で確認してください。用紙変更、再印刷、個別出力では確定IDは変わりません。IDの連番はこのブラウザの保存領域で管理します。','l6p-note'));
+qa.append(wrap);
+let pack=null,busy=false;
+reuse.addEventListener('click',()=>{const src=document.getElementById('ksh-l6-review-seed');if(src&&src.value!=='')seed.value=src.value});
+create.addEventListener('click',async()=>{
+ if(busy)return;busy=true;create.disabled=true;open.disabled=true;
+ try{
+  if(seed.value===''){const a=new Uint32Array(1);crypto.getRandomValues(a);seed.value=String(a[0])}
+  const paper=d.generate(Number(seed.value));
+  // Validate both formats geometrically before reserving the visible ID.
+  const provisional=p.makePackage(paper,p.jstDay(new Date()));p.layout(provisional,'A4','all');p.layout(provisional,'B4','all');
+  const reserve=()=>p.allocateId(localStorage);
+  const id=navigator.locks?.request?await navigator.locks.request('ksh-level6-qa-print-sequence',reserve):reserve();
+  pack=p.makePackage(paper,id);
+  status.textContent='確定ID: '+pack.id+'　シード: '+pack.paper.seed+'　11大問 / 120解答 / 200点';
+  open.disabled=false;
+ }catch(e){pack=null;status.textContent='確定できませんでした: '+e.message;open.disabled=true}
+ finally{busy=false;create.disabled=false}
+});
+open.addEventListener('click',()=>{
+ if(!pack||busy)return;
+ try{
+  const doc=p.documentFor(pack,size.value,part.value);
+  const popup=window.open('','_blank');
+  if(!popup)throw Error('ポップアップを許可してください');
+  popup.document.open();popup.document.write(doc.html);popup.document.close();popup.focus();
+  status.textContent='確定ID: '+pack.id+'　保存名: '+doc.name+'.pdf';
+ }catch(e){status.textContent='出力できませんでした: '+e.message}
+});
+})();
+</script>
+<style id="ksh-l6-r56-student-css">
+@media screen{
+#ksh-l6-r56-student-qa{margin:16px 0;padding:18px;border:1px solid var(--border,#cbd5e1);border-radius:12px;background:var(--card-bg,#fff);color:var(--text,#111);line-height:1.5}
+#ksh-l6-r56-student-qa h4,#ksh-l6-r56-student-qa h5{margin:0 0 10px}
+#ksh-l6-r56-student-qa .l6r56-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0}
+#ksh-l6-r56-student-qa button,#ksh-l6-r56-student-qa select,#ksh-l6-r56-student-qa input{font:inherit;padding:8px 10px;border:1px solid #a6b3c3;border-radius:7px;color:inherit;background:var(--card-bg,#fff)}
+#ksh-l6-r56-student-qa button{cursor:pointer;font-weight:600}
+#ksh-l6-r56-student-qa button:disabled{opacity:.5;cursor:not-allowed}
+#ksh-l6-r56-student-qa .l6r56-primary{background:#1f4b77;color:white;border-color:#1f4b77}
+#ksh-l6-r56-student-qa .l6r56-note{font-size:.87rem;line-height:1.55;color:var(--muted,#64748b)}
+#ksh-l6-r56-student-qa .l6r56-warning{background:#fff7d6;color:#764500;border:1px solid #e1c56c;padding:10px;border-radius:8px;font-size:.88rem}
+#ksh-l6-r56-student-qa .l6r56-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:12px 0}
+#ksh-l6-r56-student-qa .l6r56-metric{padding:12px;border:1px solid var(--border,#cbd5e1);border-radius:9px}
+#ksh-l6-r56-student-qa .l6r56-metric strong{display:block;font-size:1.45rem;font-variant-numeric:tabular-nums}
+#ksh-l6-r56-student-qa .l6r56-group{padding:12px;margin:8px 0;border:1px solid var(--border,#cbd5e1);border-radius:9px}
+#ksh-l6-r56-student-qa .l6r56-question{display:grid;grid-template-columns:minmax(0,1fr) minmax(115px,210px);align-items:center;gap:10px;border-top:1px solid var(--border,#e2e8f0);padding:10px 0}
+#ksh-l6-r56-student-qa .l6r56-question:first-child{border-top:0}
+#ksh-l6-r56-student-qa .l6r56-question input,#ksh-l6-r56-student-qa .l6r56-question select{min-width:0;width:100%;box-sizing:border-box}
+#ksh-l6-r56-student-qa .l6r56-section{padding:10px 0}
+#ksh-l6-r56-student-qa .l6r56-diagram{width:100px;height:100px;display:block;background:#fff;border:1px solid #cbd5e1;border-radius:8px}
+#ksh-l6-r56-student-qa .l6r56-score{display:grid;grid-template-columns:minmax(110px,1fr) minmax(55px,100px) 70px;align-items:center;gap:10px;padding:6px 0}
+#ksh-l6-r56-student-qa progress{width:100%;accent-color:#1f4b77}
+#ksh-l6-r56-student-qa .l6r56-review{border-bottom:1px solid var(--border,#cbd5e1);padding:10px 0;overflow-wrap:anywhere}
+#ksh-l6-r56-student-qa .l6r56-review strong{display:block}
+#ksh-l6-r56-student-qa .l6r56-scroll{max-height:400px;overflow:auto}
+#ksh-l6-r56-student-qa .l6r56-status{overflow-wrap:anywhere;font-size:.9rem}
+#ksh-l6-r56-student-qa .l6r56-history{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+@media(max-width:540px){#ksh-l6-r56-student-qa{padding:10px}#ksh-l6-r56-student-qa .l6r56-question{grid-template-columns:1fr}#ksh-l6-r56-student-qa .l6r56-score{grid-template-columns:minmax(90px,1fr) minmax(45px,75px) 55px}}
+}
+@media print{#ksh-l6-r56-student-qa{display:none!important}}
+</style>
+<script id="ksh-l6-r56-student-ui">
+(()=>{
+'use strict';
+const a=globalThis.KSHLevel6R56Student,p=globalThis.KSHLevel6R56Print,d=globalThis.KSHLevel6R56Assessment,m=globalThis.KSHLevel6Master;
+if(!a)return;
+const dialog=document.getElementById('ksh-l6-dialog'),small=dialog?.querySelector('.l6-head small');
+if(small)small.textContent='Level 6 · V1.9.5.6';
+if(new URLSearchParams(location.search).get('l6qa')!=='1')return;
+const qa=document.getElementById('ksh-l6-r56-workspace');if(!qa)return;
+const el=(tag,t,cls)=>{const x=document.createElement(tag);if(t!==undefined)x.textContent=t;if(cls)x.className=cls;return x};
+const button=(t,fn,primary=false)=>{const x=el('button',t,primary?'l6r56-primary':'');x.type='button';x.addEventListener('click',fn);return x};
+const label=(t,control)=>{const x=el('label',t);x.htmlFor=control.id;return x};
+const option=(value,t)=>{const x=el('option',t);x.value=value;return x};
+const row=(...c)=>{const x=el('div',undefined,'l6r56-row');x.append(...c);return x};
+const info=(t)=>el('p',t,'l6r56-note');
+const metric=(title,value)=>{const x=el('div',undefined,'l6r56-metric');x.append(el('span',title),el('strong',value));return x};
+const wrap=el('section');wrap.id='ksh-l6-r56-student-qa';
+wrap.append(el('h4','6級 校閲候補版 デジタル模擬試験（開発確認用）'),el('p','未校閲・非公式の試験シミュレーション。生徒への配布、公開、商用利用は不可。端末内にのみ記録します。','l6r56-warning'));
+const status=el('p','', 'l6r56-status');status.setAttribute('role','status');
+const main=el('div'),reports=el('div');wrap.append(status,main,reports);qa.append(wrap);
+let state=null,blocked=false,busy=false,section=0,selectedId=null,timerLabel=null,countLabel=null,nav=[],format='A4',part='questions';
+const say=t=>{status.textContent=t};
+const fail=e=>{say('操作できませんでした：'+e.message);if(['STALE_TAB_RELOAD','INVALID_LOCAL_HISTORY','INVALID_ATTEMPT','INVALID_ANSWERS','LOCAL_SAVE_FAILED','CLOCK_MOVED_BACKWARD'].includes(e.message)){blocked=true;render()}}
+const storage=()=>localStorage;
+try{state=a.read(storage())}catch(e){blocked=true;say('保存データを読み込めません。上書きせず停止しました。 '+e.message)}
+const commit=n=>{try{state=a.write(storage(),state,n)}catch(e){blocked=true;render();throw e}};
+const touch=(qid,v)=>{if(blocked||busy||!state?.active)return;try{
+ const now=Date.now();
+ if(now>=state.active.deadline){complete(now);return}
+ commit(a.answer(state,qid,v,now));updateMetrics();say('端末に保存しました。');
+ }catch(e){fail(e)}};
+function complete(now=Date.now()){
+ if(!state?.active||blocked)return;
+ try{commit(a.finish(state,now));selectedId=state.history[0].id;part='all';say(state.history[0].reason==='time_expired'?'時間終了。保存済みの回答で採点しました。':'採点しました。');render()}catch(e){fail(e)}
+}
+function tick(){if(!state?.active||blocked||busy)return;try{const now=Date.now(),rem=a.remaining(state.active,now);if(!rem){complete(now);return}
+ if(timerLabel){const secs=Math.ceil(rem/1000);timerLabel.textContent=String(Math.floor(secs/60)).padStart(2,'0')+':'+String(secs%60).padStart(2,'0')}
+ }catch(e){fail(e)}}
+function updateMetrics(){
+ if(!state?.active)return;
+ const rr=state.active.answers,pp=a.getPaper(state.active.seed);
+ if(countLabel)countLabel.textContent=Object.keys(rr).length+' / 120';
+ nav.forEach((x,i)=>{const s=pp.sections[i],items=s.groups.flatMap(g=>g.responses);x.textContent='（'+s.number+'） '+items.filter(q=>Object.hasOwn(rr,q.id)).length+'/'+items.length});
+}
+const instr={I:'熟語の読みをひらがなで答える。',II:'□に入る送り仮名を答える。',III:'共通する部首名と形を答える。',IV:'太い筆画の順番と全体の画数を答える。',V:'熟語の構成に合う記号を選ぶ。',VI:'□に入る漢字を答える。',VII:'同義・反対の意味の□に入る漢字を答える。',VIII:'共通の読みの漢字を選ぶ。',IX:'音読み・訓読みの組み合わせを選ぶ。',X:'同じ読みの漢字を答える。',XI:'【 】の中の部分だけを漢字で答える。'};
+function stroke(g){
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 109 109');svg.setAttribute('class','l6r56-diagram');svg.setAttribute('role','img');svg.setAttribute('aria-label','筆順問題の図。太い筆画に注目。');
+ m.strokeFor(g.diagram.kanji).paths.forEach((v,i)=>{const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',v);path.setAttribute('fill','none');path.setAttribute('stroke',i+1===g.diagram.index?'#172033':'#a0a9b1');path.setAttribute('stroke-width',i+1===g.diagram.index?'6':'2.1');path.setAttribute('stroke-linecap','round');svg.append(path)});
+ return svg;
+}
+function question(s,q){
+ const id='l6r56-ans-'+q.id,box=el('div',undefined,'l6r56-question');
+ const prompt=el('label',q.id.split('-').pop()+'. '+q.prompt);prompt.htmlFor=id;
+ let control;
+ if(q.type==='choice'||s.id==='VIII'){
+  control=el('select');control.append(option('','未回答'));
+  s.choices.forEach(o=>control.append(option(s.id==='VIII'?o.value:o.label,o.label+'　'+o.value)));
+  control.value=state.active.answers[q.id]||'';control.addEventListener('change',()=>touch(q.id,control.value));
+ }else{
+  control=el('input');control.type='text';control.maxLength=a.maxInput;control.autocomplete='off';control.spellcheck=false;
+  if(q.type==='number')control.inputMode='numeric';control.placeholder=q.type==='kana'?'ひらがな':q.type==='number'?'数字':'漢字・部首';
+  control.value=state.active.answers[q.id]||'';
+  control.addEventListener('input',e=>{if(!e.isComposing)touch(q.id,control.value)});
+  control.addEventListener('compositionend',()=>touch(q.id,control.value));
+ }
+ control.id=id;box.append(prompt,control);return box;
+}
+function pdfTools(record){
+ const f=el('select');f.id='l6r56-print-format';['A4','B4'].forEach(x=>f.append(option(x,x+' 横')));f.value=format;
+ f.addEventListener('change',()=>format=f.value);
+ const pt=el('select');pt.id='l6r56-print-part';
+ const finished=Object.hasOwn(record,'finished'),parts=finished?[['all','一式（5枚）'],['questions','問題のみ'],['sheet','解答用紙'],['key','模範解答']]:[['questions','問題のみ'],['sheet','解答用紙']];
+ parts.forEach(([v,t])=>pt.append(option(v,t)));pt.value=parts.some(x=>x[0]===part)?part:parts[0][0];part=pt.value;pt.addEventListener('change',()=>part=pt.value);
+ const open=button('同じ試験の印刷 / PDF',()=>{try{
+  const doc=a.output(record,f.value,pt.value),win=window.open('','_blank');if(!win)throw Error('ポップアップを許可してください');
+  win.document.open();win.document.write(doc.html);win.document.close();win.focus();say('保存名：'+doc.name+'.pdf');
+ }catch(e){fail(e)}});
+ return row(label('用紙',f),f,label('出力',pt),pt,open);
+}
+function renderExam(){
+ const r=state.active,pp=a.getPaper(r.seed),metrics=el('div',undefined,'l6r56-metrics');
+ const ct=metric('回答済み','0 / 120'),tm=metric('残り時間','--:--');countLabel=ct.children[1];timerLabel=tm.children[1];
+ metrics.append(ct,tm,metric('試験 ID',r.id));main.append(metrics);
+ main.append(info('試験中も問題・解答用紙は印刷できます。模範解答は提出後に表示されます（QA は試験監督用の安全な環境ではありません）。'),pdfTools(r));
+ nav=[];const n=el('div',undefined,'l6r56-row');n.setAttribute('aria-label','大問の移動');
+ pp.sections.forEach((s,i)=>{const b=button('',()=>{section=i;render()},i===section);b.setAttribute('aria-label',s.label);b.setAttribute('aria-pressed',String(i===section));nav.push(b);n.append(b)});main.append(n);
+ const s=pp.sections[section],content=el('div',undefined,'l6r56-section');content.append(el('h5','（'+s.number+'）'+s.label+'　'+s.groups.flatMap(g=>g.responses).reduce((n,q)=>n+q.points,0)+'点'),info(instr[s.id]));
+ for(const g of s.groups){const box=el('div',undefined,'l6r56-group');if(g.prompt)box.append(el('strong',g.prompt));if(g.diagram)box.append(stroke(g));for(const q of g.responses)box.append(question(s,q));content.append(box)}
+ if(s.id==='IV')content.append(info('筆順データ：KanjiVG / Ulrich Apel and contributors / CC BY-SA 3.0（線幅変更）'));
+ main.append(content);
+ const prev=button('前の大問',()=>{section--;render()}),next=button('次の大問',()=>{section++;render()});prev.disabled=section===0;next.disabled=section===10;
+ main.append(row(prev,next,button('提出して採点',()=>{const n=120-Object.keys(state.active.answers).length;if(window.confirm(n?'未回答が'+n+'問あります。提出しますか？':'提出して採点しますか？'))complete()},true),button('試験を中止',()=>{if(window.confirm('未提出の回答を破棄しますか？')){try{commit(a.abandon(state));say('試験を中止しました。');render()}catch(e){fail(e)}}})));
+ updateMetrics();tick();
+}
+function renderStart(){
+ const seed=el('input');seed.id='l6r56-seed';seed.type='number';seed.min='0';seed.max='4294967295';seed.placeholder='ランダム';seed.style.maxWidth='155px';
+ const min=el('input');min.id='l6r56-minutes';min.type='number';min.min='5';min.max='120';min.step='1';min.value='60';min.style.maxWidth='85px';
+ const start=button('試験を開始',async()=>{
+  if(blocked||busy)return;busy=true;start.disabled=true;let started=false;
+  try{
+   if(state.active)throw Error('ATTEMPT_ALREADY_ACTIVE');
+   const input=seed.value.trim();let s;
+   if(!input){const buf=new Uint32Array(1);crypto.getRandomValues(buf);s=buf[0]}else if(/^\d+$/.test(input))s=Number(input);else throw Error('INVALID_SEED');
+   const minutes=Number(min.value);if(!Number.isInteger(minutes)||minutes<5||minutes>120)throw Error('INVALID_DURATION');
+   const paper=a.getPaper(s),provisional=p.makePackage(paper,p.jstDay(new Date()));p.layout(provisional,'A4','all');p.layout(provisional,'B4','all');
+   const reserve=()=>{const now=Date.now(),id=p.allocateId(storage(),new Date(now));commit(a.begin(state,s,minutes,id,now))};
+   if(navigator.locks?.request)await navigator.locks.request('ksh-level6-qa-print-sequence',reserve);else reserve();
+   selectedId=null;section=0;part='questions';started=true;say('試験を開始しました。回答は自動保存されます。');
+  }catch(e){fail(e)}finally{busy=false;if(started)render();else start.disabled=false}
+ },true);
+ const reuse=button('印刷パネルのシードを使う',()=>{const x=document.getElementById('ksh-l6-r56-print-seed');if(x?.value)seed.value=x.value});
+ start.disabled=state.history.length>=a.maxHistory;
+ main.append(row(label('シード（任意）',seed),seed,reuse,label('制限時間（分）',min),min,start),info('5〜120分から設定できます（初期値60分は6級の検定時間を参考に設定）。再読み込みしても時間は進みます。最大40件の履歴を端末に保管します。'));
+ if(start.disabled)main.append(info('履歴が上限です。保存データをエクスポートしてから履歴を削除してください。'));
+}
+function scoreBars(ss,aggregate=false){
+ const x=el('div');ss.forEach(s=>{const pg=el('progress');pg.max=s.max||1;pg.value=s.points;pg.setAttribute('aria-label',s.label);const line=el('div',undefined,'l6r56-score');line.append(el('span',s.label),pg,el('span',aggregate?(s.percent===null?'—':s.percent+'%'):s.points+' / '+s.max));x.append(line)});return x;
+}
+function renderHistory(){
+ if(!state.history.length){reports.append(info('採点後に得点・復習項目が表示されます。'));return}
+ const db=a.dashboard(state),met=el('div',undefined,'l6r56-metrics');met.append(metric('履歴',String(db.attempts)),metric('平均得点',db.average+' / 200'),metric('最高得点',db.best+' / 200'));reports.append(el('h5','校閲候補版の学習履歴と成績'),met);
+ const hist=el('div',undefined,'l6r56-history');db.trend.forEach(r=>hist.append(button(r.id+'　'+r.score+'/200'+(r.reason==='time_expired'?'（時間終了）':''),()=>{selectedId=r.id;render()},selectedId===r.id)));reports.append(hist);
+ const rec=state.history.find(r=>r.id===selectedId);
+ if(rec){
+  const res=a.result(rec);reports.append(el('h5','試験 '+res.id+'　'+res.total+'/200'),info('正答 '+res.correct+'/120　回答 '+res.answered+'/120　経過 '+Math.floor(res.elapsedSeconds/60)+'分 '+res.elapsedSeconds%60+'秒'),info('参考目安 140/200点（70％程度を参考にした練習用の目安。公式の合否ではありません。）'));
+  reports.append(pdfTools(rec),scoreBars(res.sections),el('h5','誤答・未回答の復習'));
+  const list=el('div',undefined,'l6r56-scroll'),wrong=res.items.filter(x=>!x.correct);
+  if(!wrong.length)list.append(info('すべて正解しました。'));
+  wrong.forEach(q=>{const x=el('div',undefined,'l6r56-review');x.append(el('strong',q.id+'　'+q.prompt));if(q.groupPrompt)x.append(info(q.groupPrompt));if(q.diagram)x.append(stroke({diagram:q.diagram}));if(q.choiceContext.length)x.append(info(q.choiceContext.map(o=>o.label+' '+o.value).join('　')));x.append(el('span','回答：'+(q.input||'未回答')+'　正答：'+q.accepted.join('・')),el('p',q.explanation),info('出典レコード：'+q.bankId+' / '+q.sourceIds.join(', ')));list.append(x)});reports.append(list);if(wrong.some(q=>q.diagram))reports.append(info('筆順：KanjiVG / Ulrich Apel and contributors / CC BY-SA 3.0（線幅変更）'));
+ }
+ reports.append(el('h5','大問別の累計正答率（配点ベース）'),scoreBars(db.sections,true),el('h5','優先復習漢字'));
+ const rev=el('div',undefined,'l6r56-scroll');if(!db.recommendations.length)rev.append(info('誤答に関連する漢字はありません。'));
+ db.recommendations.forEach(r=>{const x=el('div',undefined,'l6r56-review');x.append(el('strong',r.kanji+'　誤答 '+r.missed+'/'+r.seen+'　正答率 '+r.rate+'%'),el('span','音：'+r.on.join('・')+'　訓：'+(r.kun.join('・')||'—')),info(r.vocabulary.map(v=>v.word+'（'+v.reading+'）').join('、')));const select=document.getElementById('ksh-l6-master-select');if(select)x.append(button('学習カードを開く',()=>{select.value=r.kanji;select.dispatchEvent(new Event('change',{bubbles:true}));document.getElementById('ksh-l6-master-panel')?.scrollIntoView({behavior:'smooth',block:'start'})}));rev.append(x)});reports.append(info('出題された5年生漢字と誤答の関連に基づく目安です。個別の漢字習得を保証しません。'),rev);
+ const exportBtn=button('履歴 JSON 保存',()=>{try{
+  const blob=new Blob([JSON.stringify({version:a.version,bankVersion:d.bankVersion,snapshotVersion:d.version,printVersion:p.version,exported:new Date().toISOString(),history:state.history},null,2)],{type:'application/json'});
+  const u=URL.createObjectURL(blob),link=el('a');link.href=u;link.download='KSH_Level6_R56_QA_History_'+p.jstDay(new Date())+'.json';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);
+ }catch(e){fail(e)}});
+ const clear=button('履歴を削除',()=>{if(window.confirm('この端末のV1.9.5.6開発用試験履歴をすべて削除しますか？'))try{commit(a.clearHistory(state));selectedId=null;say('履歴を削除しました。');render()}catch(e){fail(e)}});
+ reports.append(row(exportBtn,clear),info('履歴はこのブラウザのみに保存されます。ブラウザデータ削除で失われます。JSONは閲覧用のバックアップで、この版では復元機能はありません。'));
+}
+function render(){
+ main.replaceChildren();reports.replaceChildren();timerLabel=countLabel=null;nav=[];
+ if(blocked||!state){main.append(el('p','別のタブ、保存領域、時計またはデータに問題があります。再読み込みしてください。保存済みデータは消去していません。','l6r56-warning'));return}
+ if(state.active)renderExam();else {renderStart();if(!selectedId&&state.history.length)selectedId=state.history[0].id;renderHistory()}
+}
+window.addEventListener('storage',e=>{if(e.key===a.key||e.key===null){blocked=true;say('別タブで履歴が変更されました。このタブを再読み込みしてください。');render()}});
+if(state?.active&&Date.now()>=state.active.deadline)complete();else render();
+setInterval(tick,1000);
+})();
+</script>
+<script id="ksh-l6-r56-legacy-ui">
+(()=>{
+'use strict';
+const wrap=document.getElementById('ksh-l6-r56-workspace'),legacy=globalThis.KSHLevel6StudentQA;
+if(!wrap||!legacy)return;
+const e=(t,v)=>{const x=document.createElement(t);if(v!==undefined)x.textContent=v;return x};
+const box=e('details');box.id='ksh-l6-r56-legacy';box.append(e('summary','旧版 V1.9.5.4 の成績・PDF（読取専用）'));
+box.append(e('p','旧版の得点は旧版の採点規則で表示します。新しい集計には含めません。元のファイルを別フォルダで開く場合、同じブラウザでも保存領域が異なることがあります。'));
+try{
+ const state=legacy.read(localStorage);
+ box.append(e('p',state.history.length+' 件の旧版結果。'+(state.active?'未提出の旧版試験があります。元の版を開いて継続してください。':'未提出の旧版試験なし。')));
+ if(!state.history.length)box.append(e('p','見つからない場合は、保存済みの V1.9.5.4 / V1.9.5.5 を元の場所から開いてください。削除・移行は行いません。'));
+ for(const rec of state.history){
+  const r=legacy.result(rec),row=e('div'),size=e('select'),msg=e('span');row.append(e('strong',rec.id+' · '+r.total+'/200（旧版） '));
+  for(const f of ['A4','B4']){const opt=e('option',f);opt.value=f;size.append(opt)}
+  const btn=e('button','旧版のPDFを再印刷');btn.type='button';btn.addEventListener('click',()=>{try{const doc=legacy.output(rec,size.value,'all'),win=window.open('','_blank');if(!win)throw Error('ポップアップを許可してください');win.document.open();win.document.write(doc.html);win.document.close();win.focus();msg.textContent=doc.name+'.pdf'}catch(err){msg.textContent=err.message}});
+  row.append(size,btn,msg);box.append(row);
+ }
+}catch(err){box.append(e('p','旧版データを読み取れません。変更せず停止しました。 '+err.message))}
+wrap.append(box);
+})();
+</script>
+
+<!-- KSH V1956 CONTROLLED MIGRATION END -->
+
+<!-- KSH V1957 REVIEW WORKBENCH START -->
+<script id="ksh-l6-r57-core">
+/* V1.9.5.7 owner review evidence register; never changes the R55 bank or release gates. */
+(()=>{
+'use strict';
+const base=globalThis.KSHLevel6ContentReview,draft=globalThis.KSHLevel6R56Assessment;
+if(!base||!draft||base.summary.records!==1122||base.discrepancies.length!==14||draft.bankVersion!=='V1.9.5.5-review')return;
+const version='V1.9.5.7',bankVersion=draft.bankVersion,bankHash='e0d61c1530caab2ad2d58a52280c4efae061b7d4c20a68a6b276ea60a7882241',key='ksh.level6.owner-content-review.v1957';
+const MAX_BYTES=4_000_000, own=(o,k)=>Object.hasOwn(o,k),plain=o=>!!o&&typeof o==='object'&&Object.getPrototypeOf(o)===Object.prototype;
+const exact=(o,ks)=>plain(o)&&Object.keys(o).length===ks.length&&ks.every(k=>own(o,k));
+const freeze=o=>{if(o&&typeof o==='object'&&!Object.isFrozen(o)){Object.values(o).forEach(freeze);Object.freeze(o)}return o};
+const clone=o=>JSON.parse(JSON.stringify(o)),err=s=>{throw Error(s)};
+const statuses=['pending','in_review','needs_revision','deferred','reviewed_candidate'];
+const common=[['scope','6級の出題範囲・読みの学年・難易度'],['source','参照資料・根拠の確認']];
+const specifics={
+ I:[['reading','熟語の読み・別読み・一般性']],
+ II:[['okurigana','送り仮名・正書法・活用'],['context','文脈と別解']],
+ III:[['radical','共通部首名・学校の部首分類'],['variants','部首の形・許容する別表記']],
+ IV:[['count','画数'],['sequence','筆順・筆画の向き・形'],['visibility','強調筆画の視認性']],
+ V:[['meaning','熟語の構成・意味分類'],['ambiguity','分類の一意性・選択肢']],
+ VI:[['completion','欠字位置・読み・一意性']],
+ VII:[['meaning','対義・類義関係と文脈'],['ambiguity','別解の有無']],
+ VIII:[['homophone','同音語・読み・手がかり'],['distractors','別解と選択肢の妥当性']],
+ IX:[['reading','各字の音訓・連濁・区切り'],['distractors','分類・選択肢の一意性']],
+ X:[['homophone','同音異字と手がかり'],['ambiguity','別解・文脈の一意性']],
+ XI:[['orthography','漢字・表記・指定範囲'],['context','自然な文脈・同音語の別解']]
+};
+const sections=Object.keys(specifics);
+const catalog=[];
+const highFlags=new Set(['RADICAL_CONFLICT_III_EXCLUDED','AMBIGUITY_REVIEW','CATEGORY_BOUNDARY','NEAR_SYNONYM_CONTEXT','STROKE_COUNT_CORROBORATED']);
+for(const id of base.search()){
+ const x=base.lookup(id),r=x.candidate,sec=id.split('-')[1],flags=x.review.flags||[];
+ if(!specifics[sec])err('UNKNOWN_SECTION');
+ const priority=x.patch||flags.includes('RADICAL_CONFLICT_III_EXCLUDED')?'critical':flags.some(f=>highFlags.has(f))?'high':'standard';
+ catalog.push({id,kind:'question',section:sec,priority,kanji:(r.targetKanji||[]).join('・'),label:x.explanation.example||r.word||r.kanji||id,flags,criteria:common.concat(specifics[sec]),sourceIds:r.sourceIds,recordIds:r.recordIds});
+}
+for(const x of base.discrepancies){
+ const radical=x.prior_discrepancy==='radical';
+ catalog.push({id:'L6-D-'+x.kanji.codePointAt(0).toString(16).toUpperCase(),kind:'discrepancy',section:'D',priority:radical?'critical':'high',kanji:x.kanji,label:x.kanji+'：'+(radical?'部首分類':'画数・筆順'),flags:[x.status],criteria:radical?[['source','学校向け部首分類の根拠'],['radical','部首の形・分類の確認'],['exclusion','IIIの除外方針を確認']]:[['source','独立資料・根拠'],['count','画数と相違の照合'],['sequence','筆順・向き・形の目視確認']],sourceIds:['KANJIVG-20260714','UNIHAN-15.1'],recordIds:[]});
+}
+const priorityOrder={critical:0,high:1,standard:2};
+catalog.sort((a,b)=>priorityOrder[a.priority]-priorityOrder[b.priority]||sections.concat('D').indexOf(a.section)-sections.concat('D').indexOf(b.section)||a.id.localeCompare(b.id));
+freeze(catalog);const byId=new Map(catalog.map(x=>[x.id,x]));
+if(byId.size!==1136||catalog.filter(x=>x.kind==='question').length!==1122)return;
+const lookup=id=>{const item=byId.get(id);if(!item)return null;return freeze({item,detail:item.kind==='question'?base.lookup(id):base.discrepancies.find(x=>x.kanji===item.kanji)})};
+const gate=freeze({ownerReviewRegisterReady:true,studentGenerationEnabled:false,studentGradingEnabled:false,studentPrintEnabled:false,humanLinguisticReviewComplete:false,commercialReleaseAllowed:false,contentMutationAllowed:false});
+const empty=()=>freeze({version,bankVersion,bankHash,revision:0,records:{}});
+const textOk=(v,n,min=0)=>typeof v==='string'&&v.length<=n&&v.trim().length>=min&&!/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/u.test(v);
+const int=n=>Number.isSafeInteger(n)&&n>=0;
+function assertDecision(id,d){
+ const meta=byId.get(id);if(!meta||!exact(d,['status','reviewer','evidence','note','checks','updatedAt','editCount']))err('INVALID_REVIEW_RECORD');
+ if(!statuses.slice(1).includes(d.status)||!textOk(d.reviewer,80,1)||!textOk(d.evidence,500,d.status==='reviewed_candidate'?3:0)||!textOk(d.note,500,3)||!Array.isArray(d.checks)||new Set(d.checks).size!==d.checks.length||d.checks.some(k=>!meta.criteria.some(c=>c[0]===k))||!int(d.editCount)||d.editCount<1||!int(d.updatedAt)||d.updatedAt===0||d.updatedAt>8640000000000000)err('INVALID_REVIEW_FIELDS');
+ if(d.status==='reviewed_candidate'&&d.checks.length!==meta.criteria.length)err('REVIEW_CHECKLIST_INCOMPLETE');
+ return d;
+}
+function validate(s){
+ if(!exact(s,['version','bankVersion','bankHash','revision','records'])||s.version!==version||s.bankVersion!==bankVersion||s.bankHash!==bankHash||!int(s.revision)||!plain(s.records)||Object.keys(s.records).length>catalog.length)err('INVALID_REVIEW_REGISTER');
+ for(const [id,d] of Object.entries(s.records))assertDecision(id,d);
+ if(JSON.stringify(s).length>MAX_BYTES)err('REGISTER_TOO_LARGE');
+ return s;
+}
+function parse(raw){
+ if(typeof raw!=='string'||raw.length>MAX_BYTES)err('REGISTER_TOO_LARGE');
+ let s;try{s=JSON.parse(raw)}catch{err('INVALID_REVIEW_JSON')}
+ return freeze(validate(s));
+}
+function read(storage){const raw=storage.getItem(key);return raw===null?empty():parse(raw)}
+function decision(state,id,input,now=Date.now()){
+ validate(state);const meta=byId.get(id);if(!meta||!exact(input,['status','reviewer','evidence','note','checks']))err('INVALID_REVIEW_INPUT');
+ const before=state.records[id];if(!int(now)||now===0||before&&now<before.updatedAt)err('INVALID_REVIEW_CLOCK');
+ const d={status:input.status,reviewer:typeof input.reviewer==='string'?input.reviewer.trim():input.reviewer,evidence:typeof input.evidence==='string'?input.evidence.trim():input.evidence,note:typeof input.note==='string'?input.note.trim():input.note,checks:Array.isArray(input.checks)?meta.criteria.map(c=>c[0]).filter(k=>input.checks.includes(k)):input.checks,updatedAt:now,editCount:(before?.editCount||0)+1};
+ // Do not silently drop a duplicated or unknown criterion from a supplied checklist.
+ if(Array.isArray(input.checks)&&(input.checks.length!==d.checks.length))err('INVALID_CHECKLIST');
+ assertDecision(id,d);const n=clone(state);n.records[id]=d;return freeze(validate(n));
+}
+function write(storage,expected,next){
+ validate(expected);validate(next);const current=read(storage);
+ if(JSON.stringify(current)!==JSON.stringify(expected))err('STALE_REVIEW_RELOAD');
+ if(next.revision!==expected.revision)err('INVALID_REVIEW_REVISION');
+ for(const [id,before] of Object.entries(expected.records)){
+  if(!own(next.records,id))err('REVIEW_RECORD_REMOVAL_BLOCKED');
+  const after=next.records[id];
+  if(JSON.stringify(after)!==JSON.stringify(before)&&(after.editCount!==before.editCount+1||after.updatedAt<before.updatedAt))err('INVALID_REVIEW_EDIT_SEQUENCE');
+ }
+ if(expected.revision>=Number.MAX_SAFE_INTEGER)err('INVALID_REVIEW_REVISION');
+ const n=clone(next);n.revision++;validate(n);const raw=JSON.stringify(n);
+ storage.setItem(key,raw);if(storage.getItem(key)!==raw)err('REVIEW_SAVE_FAILED');
+ return freeze(n);
+}
+function summary(state){
+ validate(state);
+ const initial=()=>({total:0,pending:0,in_review:0,needs_revision:0,deferred:0,reviewed_candidate:0});
+ const groups=Object.fromEntries(sections.concat('D').map(s=>[s,initial()])),questions=initial(),discrepancies=initial();
+ for(const item of catalog){
+  const status=state.records[item.id]?.status||'pending';
+  const g=groups[item.section],overall=item.kind==='question'?questions:discrepancies;
+  for(const row of [g,overall]){row.total++;row[status]++}
+ }
+ return freeze({questions,discrepancies,groups,recorded:Object.keys(state.records).length,allReviewDecisionsRecorded:questions.reviewed_candidate===1122&&discrepancies.reviewed_candidate===14,independentApprovalVerified:false,commercialReleaseAllowed:false});
+}
+function filter(state,options={}){
+ validate(state);const q=String(options.query||'').normalize('NFKC').toLowerCase().trim(),sec=options.section||'',status=options.status||'',priority=options.priority||'';
+ return freeze(catalog.filter(m=>(!sec||m.section===sec)&&(!status||(state.records[m.id]?.status||'pending')===status)&&(!priority||m.priority===priority)&&(!q||[m.id,m.kanji,m.label,...m.flags,...m.sourceIds,...m.recordIds].join(' ').normalize('NFKC').toLowerCase().includes(q))));
+}
+function exportJSON(state){return JSON.stringify(validate(state),null,2)}
+function previewMerge(current,raw){
+ validate(current);const incoming=parse(raw),conflicts=[],add=[];
+ for(const [id,d] of Object.entries(incoming.records)){
+  if(!own(current.records,id))add.push(id);else if(JSON.stringify(current.records[id])!==JSON.stringify(d))conflicts.push(id);
+ }
+ return freeze({incoming,add,conflicts,unchanged:Object.keys(incoming.records).length-add.length-conflicts.length});
+}
+function merge(current,raw){
+ const plan=previewMerge(current,raw);if(plan.conflicts.length)err('REVIEW_IMPORT_CONFLICT');
+ const n=clone(current);for(const id of plan.add)n.records[id]=clone(plan.incoming.records[id]);return freeze(validate(n));
+}
+// Quote all fields and guard against spreadsheet formula execution, including leading white space.
+const cell=x=>{let s=String(x??'');if(/^[\s\uFEFF]*[=+@-]/u.test(s)||/^[\t\r\n]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+function exportCSV(state){
+ validate(state);const rows=[['record_id','section','kind','priority','kanji','item','status','reviewer_alias','evidence_reference','review_note','checked_criteria','updated_utc','edit_count','bank_version','bank_sha256','student_release','commercial_release']];
+ for(const item of catalog){const d=state.records[item.id];rows.push([item.id,item.section,item.kind,item.priority,item.kanji,item.label,d?.status||'pending',d?.reviewer,d?.evidence,d?.note,d?.checks.join(' | '),d?new Date(d.updatedAt).toISOString():'',d?.editCount||0,bankVersion,bankHash,'BLOCKED','BLOCKED'])}
+ return '\uFEFF'+rows.map(row=>row.map(cell).join(',')).join('\r\n');
+}
+Object.defineProperty(globalThis,'KSHLevel6ReviewWorkbench',{value:freeze({version,bankVersion,bankHash,key,gate,statuses,sections,catalog,lookup,empty,validate,parse,read,decision,write,summary,filter,exportJSON,exportCSV,previewMerge,merge,maxChars:MAX_BYTES}),writable:false,configurable:false});
+})();
+</script>
+<style id="ksh-l6-r57-css">
+#ksh-l6-r57{margin:14px 0;border:1px solid var(--border,#a5b4c6);border-radius:12px;padding:12px;line-height:1.55;overflow-wrap:anywhere}
+#ksh-l6-r57 summary{cursor:pointer;font-weight:700}
+#ksh-l6-r57 .r57-warning{padding:10px;background:#fff4d6;color:#684700;border-radius:8px}
+#ksh-l6-r57 .r57-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;margin:12px 0}
+#ksh-l6-r57 .r57-stat{border:1px solid var(--border,#a5b4c6);border-radius:8px;padding:10px}
+#ksh-l6-r57 .r57-form{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+#ksh-l6-r57 .r57-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+#ksh-l6-r57 button,#ksh-l6-r57 select,#ksh-l6-r57 input,#ksh-l6-r57 textarea{font:inherit;max-width:100%;box-sizing:border-box;border-radius:6px;padding:6px;color:inherit;background:var(--card-bg,#fff);border:1px solid var(--border,#a5b4c6)}
+#ksh-l6-r57 button{cursor:pointer}
+#ksh-l6-r57 button:disabled{opacity:.5;cursor:default}
+#ksh-l6-r57 .r57-primary{color:white;background:#1d4ed8;border-color:#1d4ed8;font-weight:600}
+#ksh-l6-r57 label{display:block}
+#ksh-l6-r57 label input[type=checkbox]{margin-inline-end:7px}
+#ksh-l6-r57 pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:230px;overflow:auto;font-size:.85rem;background:var(--card-bg,#f6f7fb);padding:8px;border:1px solid var(--border,#a5b4c6);border-radius:8px}
+#ksh-l6-r57 textarea{width:100%;resize:vertical}
+#ksh-l6-r57 table{width:100%;border-collapse:collapse;font-size:.85rem}
+#ksh-l6-r57 th,#ksh-l6-r57 td{padding:4px 6px;border-bottom:1px solid var(--border,#a5b4c6);text-align:right}
+#ksh-l6-r57 th:first-child,#ksh-l6-r57 td:first-child{text-align:left}
+#ksh-l6-r57 svg{width:100px;height:100px;background:white;border:1px solid #a5b4c6}
+#ksh-l6-r57 .r57-full{width:100%}
+#ksh-l6-r57 .r57-scroll{overflow:auto}
+@media print{#ksh-l6-r57,#ksh-l6-r57-entry{display:none!important}}
+</style>
+<script id="ksh-l6-r57-ui">
+(()=>{
+'use strict';
+const api=globalThis.KSHLevel6ReviewWorkbench,master=globalThis.KSHLevel6Master,params=new URLSearchParams(location.search);
+const dialog=document.getElementById('ksh-l6-dialog'),small=dialog?.querySelector('.l6-head small');
+if(small)small.textContent='Level 6 · V1.9.5.7';
+if(!api||params.get('l6qa')!=='1'||params.get('l6legacy')==='1')return;
+const wrap=document.getElementById('ksh-l6-r56-workspace'),entry=document.getElementById('ksh-l6-r56-entry');if(!wrap||!entry)return;
+const e=(tag,t,id)=>{const x=document.createElement(tag);if(t!==undefined)x.textContent=t;if(id)x.id=id;return x};
+const row=(...xs)=>{const r=e('div');r.className='r57-row';r.append(...xs);return r};
+const label=(text,input)=>{const x=e('label',text);if(input.id)x.htmlFor=input.id;return x};
+const sel=(id,opts)=>{const x=e('select',undefined,id);for(const [v,t] of opts){const o=e('option',t);o.value=v;x.append(o)}return x};
+const button=(t,id,fn,primary=false)=>{const x=e('button',t,id);x.type='button';if(primary)x.className='r57-primary';x.addEventListener('click',fn);return x};
+const names={pending:'未着手',in_review:'校閲中',needs_revision:'修正提案',deferred:'保留',reviewed_candidate:'確認記録済（未認証）'},priorities={critical:'最優先',high:'優先',standard:'標準'};
+let state=null,blocked=false,busy=false,selected='',dirty=false,pendingImport=null,importToken=0;
+const panel=e('details',undefined,'ksh-l6-r57');panel.open=true;panel.append(e('summary','6級 人による内容校閲・根拠記録（V1.9.5.7）'));
+const warn=e('p','開発確認用。記録は自己申告であり、独立した校閲・公開承認ではありません。問題・採点・公開ゲートは変更されません。氏名ではなく校閲者の識別用略号を使用し、資料の本文を転載しないでください。');warn.className='r57-warning';panel.append(warn);
+const msg=e('p','','ksh-l6-r57-status');msg.setAttribute('role','status');panel.append(msg);
+const status=t=>{msg.textContent=t};
+const stats=e('div',undefined,'ksh-l6-r57-stats');stats.className='r57-grid';panel.append(stats);
+const summaryDetails=e('details');summaryDetails.append(e('summary','大問別の校閲進捗・14件の照合記録'));const tab=e('div');tab.className='r57-scroll';summaryDetails.append(tab);panel.append(summaryDetails);
+const query=e('input',undefined,'ksh-l6-r57-query');query.type='search';query.placeholder='漢字・語句・記録ID・フラグ';
+const section=sel('ksh-l6-r57-section',[['','全範囲'],...api.sections.map(s=>[s,s]),['D','照合記録 14件']]);
+const statusFilter=sel('ksh-l6-r57-filter-status',[['','全状態'],...api.statuses.map(s=>[s,names[s]])]);
+const priority=sel('ksh-l6-r57-priority',[['','全優先度'],...Object.entries(priorities)]);
+const records=sel('ksh-l6-r57-record',[]);records.className='r57-full';records.size=6;
+const count=e('p','','ksh-l6-r57-count');panel.append(row(label('検索',query),query,label('大問',section),section,label('状態',statusFilter),statusFilter,label('優先度',priority),priority),count,label('校閲記録を選択',records),records);
+const detail=e('div',undefined,'ksh-l6-r57-detail'),form=e('div',undefined,'ksh-l6-r57-form');form.className='r57-form';panel.append(detail,form);
+const io=e('details');io.append(e('summary','校閲記録のバックアップ・取込'));
+const file=e('input',undefined,'ksh-l6-r57-import-file');file.type='file';file.accept='.json,application/json';
+const downloads=(content,name,type)=>{const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=e('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+const exportDate=()=>{const dt=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());return ['year','month','day'].map(k=>dt.find(x=>x.type===k).value).join('')};
+const jsonBtn=button('JSON バックアップ','ksh-l6-r57-export-json',()=>{if(state)downloads(api.exportJSON(state),'KSH_Level6_Review_R57_'+exportDate()+'.json','application/json')});
+const csvBtn=button('CSV（全1,136件）','ksh-l6-r57-export-csv',()=>{if(state)downloads(api.exportCSV(state),'KSH_Level6_Review_R57_'+exportDate()+'.csv','text/csv;charset=utf-8')});
+const importMessage=e('p','','ksh-l6-r57-import-status');const importBtn=button('確認して追加','ksh-l6-r57-import-apply',async()=>{if(!pendingImport||blocked||busy||dirty)return;try{await commit(api.merge(state,pendingImport.raw));pendingImport=null;importBtn.disabled=true;importMessage.textContent='取込完了（既存の異なる記録は上書きしません）';refresh()}catch(err){status(err.message)}});importBtn.disabled=true;
+file.addEventListener('change',async()=>{const token=++importToken;pendingImport=null;importBtn.disabled=true;try{
+ if(!state||blocked)throw Error('REGISTER_NOT_AVAILABLE');const f=file.files?.[0];if(!f)return;if(f.size>api.maxChars*3)throw Error('REGISTER_TOO_LARGE');
+ const raw=await f.text();if(token!==importToken||blocked)return;const plan=api.previewMerge(state,raw);importMessage.textContent='追加 '+plan.add.length+' 件／同一 '+plan.unchanged+' 件／競合 '+plan.conflicts.length+' 件'+(plan.conflicts.length?'：'+plan.conflicts.slice(0,20).join('、')+'（競合があるため全件中止）':'');
+ if(!plan.conflicts.length&&plan.add.length){pendingImport={raw};importBtn.disabled=dirty}
+ }catch(err){importMessage.textContent='取込不可：'+err.message}});
+io.append(e('p','JSON は復元用。CSV は表計算用。取込は新規の記録だけを追加し、内容が異なる既存記録が1件でもある場合は全件中止します。過去の決定履歴はバックアップを保管してください。'),row(jsonBtn,csvBtn),label('JSON バックアップを選択',file),file,importMessage,importBtn);panel.append(io);
+// A direct QA entry is added without altering the accepted R56 entry or assessment layout.
+const direct=button('6級 内容校閲・根拠記録（V1.9.5.7）','ksh-l6-r57-entry',()=>{entry.click();panel.open=true;panel.scrollIntoView?.({block:'start'})});
+entry.parentElement.append(direct);wrap.prepend(panel);
+function disableAll(){for(const x of [query,section,statusFilter,priority,records,jsonBtn,csvBtn,file,importBtn])x.disabled=true;form.replaceChildren()}
+async function commit(next){
+ if(blocked||busy||!state)throw Error('REGISTER_NOT_AVAILABLE');busy=true;
+ try{
+  const save=()=>api.write(localStorage,state,next);
+  state=navigator.locks?.request?await navigator.locks.request('ksh-l6-review-r57',save):save();dirty=false;pendingImport=null;importBtn.disabled=true;
+ }catch(err){if(['STALE_REVIEW_RELOAD','INVALID_REVIEW_REGISTER','INVALID_REVIEW_JSON'].includes(err.message)){blocked=true;disableAll()}throw err}finally{busy=false}
+}
+function markDirty(){dirty=true;importBtn.disabled=true;status('未保存の変更があります。保存または取消を選択してください。')}
+function renderStats(){
+ const s=api.summary(state);stats.replaceChildren();for(const [t,v] of [['問題の確認記録',s.questions.reviewed_candidate+' / 1122'],['照合の確認記録',s.discrepancies.reviewed_candidate+' / 14'],['修正提案',s.questions.needs_revision+s.discrepancies.needs_revision],['未着手',s.questions.pending+s.discrepancies.pending]]){
+  const box=e('div');box.className='r57-stat';box.append(e('strong',String(v)),e('div',t));stats.append(box)
+ }
+ const table=e('table'),head=e('tr');for(const t of ['大問','未着手','校閲中','修正','保留','確認記録'])head.append(e('th',t));table.append(head);
+ for(const [id,g] of Object.entries(s.groups)){const tr=e('tr');for(const t of [id==='D'?'照合':id,g.pending,g.in_review,g.needs_revision,g.deferred,g.reviewed_candidate])tr.append(e('td',String(t)));table.append(tr)}
+ tab.replaceChildren(table);
+}
+function strokePreview(kanji){
+ if(!master)return null;const d=master.strokeFor(kanji);if(!d?.paths?.length)return null;
+ const box=e('div'),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 109 109');svg.setAttribute('aria-label',kanji+' 筆順確認');
+ const paths=d.paths.map((p,i)=>{const el=document.createElementNS('http://www.w3.org/2000/svg','path');el.setAttribute('d',p);el.setAttribute('fill','none');el.setAttribute('stroke-linecap','round');svg.append(el);return el});
+ const n=sel('ksh-l6-r57-stroke',paths.map((_,i)=>[String(i+1),(i+1)+'画目']));n.value='1';const change=()=>paths.forEach((p,i)=>{p.setAttribute('stroke',i===Number(n.value)-1?'#111':'#bdc5cb');p.setAttribute('stroke-width',i===Number(n.value)-1?'6':'2')});
+ n.addEventListener('change',change);change();box.append(row(svg,label('強調する筆画',n),n),e('small','KanjiVG / Ulrich Apel and contributors / CC BY-SA 3.0（線幅変更）'));return box;
+}
+function renderDetail(){
+ detail.replaceChildren();form.replaceChildren();if(!selected)return;const item=api.lookup(selected),m=item.item,d=state.records[selected];
+ detail.append(e('h4',m.label),e('p',m.id+' ｜ '+priorities[m.priority]+' ｜ '+(d?names[d.status]:names.pending)),e('p','確認項目：'+m.flags.join('・')));
+ const evidence=e('details');evidence.append(e('summary','原記録・修正差分・出典ID'),e('pre',JSON.stringify(item.detail,null,2)));detail.append(evidence);
+ if(m.section==='IV'||m.section==='D'){const pic=strokePreview(m.kanji);if(pic)detail.append(pic)}
+ const stat=sel('ksh-l6-r57-decision',api.statuses.slice(1).map(s=>[s,names[s]]));stat.value=d?.status||'in_review';
+ const reviewer=e('input',undefined,'ksh-l6-r57-reviewer');reviewer.maxLength=80;reviewer.placeholder='校閲者の略号';reviewer.value=d?.reviewer||'';
+ const refs=e('textarea',undefined,'ksh-l6-r57-evidence');refs.maxLength=500;refs.rows=2;refs.placeholder='資料名・版・ページ・URL等（本文は転載しない）';refs.value=d?.evidence||'';
+ const note=e('textarea',undefined,'ksh-l6-r57-note');note.maxLength=500;note.rows=3;note.placeholder='確認結果・修正提案・保留理由';note.value=d?.note||'';
+ form.append(label('校閲状態',stat),stat,label('校閲者（必須、略号）',reviewer),reviewer,label('根拠資料（確認記録済の場合必須）',refs),refs,label('所見（必須）',note),note);
+ const checks=m.criteria.map(([id,t])=>{const c=e('input',undefined,'ksh-l6-r57-check-'+id);c.type='checkbox';c.checked=!!d?.checks.includes(id);const l=e('label');l.append(c,e('span',t));form.append(l);c.addEventListener('change',markDirty);return [id,c]});
+ for(const x of [stat,reviewer,refs,note])x.addEventListener(x===stat?'change':'input',markDirty);
+ const save=button('校閲記録を保存','ksh-l6-r57-save',async()=>{if(blocked||busy)return;try{
+  const n=api.decision(state,selected,{status:stat.value,reviewer:reviewer.value,evidence:refs.value,note:note.value,checks:checks.filter(x=>x[1].checked).map(x=>x[0])});await commit(n);status('端末に保存しました。公開承認ではありません。');refresh();
+ }catch(err){status('保存不可：'+err.message)}} ,true);
+ const cancel=button('未保存変更を取消','ksh-l6-r57-cancel',()=>{dirty=false;status('保存済みの記録に戻しました。');refresh()});
+ const next=button('次の未着手記録','ksh-l6-r57-next',()=>{if(!allowChange())return;const hits=api.filter(state,{section:section.value,status:'pending',priority:priority.value,query:query.value}).filter(x=>x.id!==selected);if(!hits.length){status('該当する未着手記録なし');return}statusFilter.value='pending';selected=hits[0].id;refresh()});
+ form.append(row(save,cancel,next));
+}
+function allowChange(){if(!dirty)return true;if(!window.confirm('未保存の変更を破棄しますか？'))return false;dirty=false;pendingImport=null;importBtn.disabled=true;return true}
+let lastFilters=['','','',''];
+function refresh(){
+ if(!state||blocked)return;
+ renderStats();lastFilters=[query.value,section.value,statusFilter.value,priority.value];
+ const hits=api.filter(state,{query:query.value,section:section.value,status:statusFilter.value,priority:priority.value});count.textContent=hits.length+' 件（優先順）';
+ records.replaceChildren();for(const m of hits){const o=e('option',priorities[m.priority]+' ｜ '+m.label+' ｜ '+names[state.records[m.id]?.status||'pending']);o.value=m.id;records.append(o)}
+ if(!hits.some(x=>x.id===selected))selected=hits[0]?.id||'';records.value=selected;renderDetail()
+}
+for(const f of [query,section,statusFilter,priority])f.addEventListener(f===query?'input':'change',()=>{if(!allowChange()){[query.value,section.value,statusFilter.value,priority.value]=lastFilters;return}refresh()});
+records.addEventListener('change',()=>{if(!allowChange()){records.value=selected;return}selected=records.value;renderDetail()});
+try{state=api.read(localStorage);refresh();status('校閲記録は端末内に保存されます。')}catch(err){blocked=true;disableAll();status('既存の記録を読み込めません。上書きせず停止：'+err.message)}
+window.addEventListener('storage',event=>{if(event.key===api.key||event.key===null){blocked=true;disableAll();status('別タブで校閲記録が変更されました。上書きせず停止。ページを再読込してください。')}});
+window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue=''}});
+})();
+</script>
+
+<!-- KSH V1957 REVIEW WORKBENCH END -->
+
+<!-- BEGIN V1.9.5.8 CONTROLLED LEVEL 6 STUDY -->
+<script id="ksh-l6-r58-core">
+/* V1.9.5.8: isolated, local-only Level 6 controlled study preview. Never changes exam gates. */
+(()=>{
+'use strict';
+const m=globalThis.KSHLevel6Master,f=globalThis.KSHLevel6Foundation;
+if(!m?.checks.ok||m.records.length!==193||!f)return;
+const version='V1.9.5.8',key='ksh.level6.study.v1958',scope='MEXT-G5-193|'+m.version,maxBytes=200000,goalOptions=[5,10,15,20];
+const gate=Object.freeze({controlledStudyPreview:true,studentReleaseAllowed:false,studentGenerationEnabled:false,studentGradingEnabled:false,studentPrintEnabled:false,humanLinguisticReviewComplete:false,commercialReleaseAllowed:false});
+const freeze=o=>{if(o&&typeof o==='object'&&!Object.isFrozen(o)){Object.freeze(o);Object.values(o).forEach(freeze)}return o},clone=o=>JSON.parse(JSON.stringify(o)),own=(o,k)=>Object.hasOwn(o,k),plain=o=>!!o&&typeof o==='object'&&!Array.isArray(o)&&Object.getPrototypeOf(o)===Object.prototype,exact=(o,ks)=>plain(o)&&Object.keys(o).length===ks.length&&ks.every(k=>own(o,k));
+const records=[...f.grades[5]].map(c=>m.recordFor(c)),byId=new Map(records.map(r=>[r.id,r])),byKanji=new Map(records.map(r=>[r.kanji,r]));
+if(records.length!==193||byId.size!==193||byKanji.size!==193)return;
+const groups=freeze(Array.from({length:Math.ceil(records.length/10)},(_,i)=>({id:i+1,ids:records.slice(i*10,i*10+10).map(r=>r.id)})));
+const fail=t=>{throw Error(t)},integer=n=>Number.isSafeInteger(n)&&n>=0,stamp=n=>integer(n)&&n<=8640000000000000,dateFmt=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'});
+const day=n=>{if(!stamp(n))fail('INVALID_TIME');const p=Object.fromEntries(dateFmt.formatToParts(new Date(n)).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day};
+const validDay=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&!isNaN(Date.parse(d+'T00:00:00Z'))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
+const empty=()=>freeze({version,scope,revision:0,goal:5,marks:{},practice:{},daily:{day:null,ids:[]},last:null});
+function validate(s){
+ if(!exact(s,['version','scope','revision','goal','marks','practice','daily','last'])||s.version!==version||s.scope!==scope||!integer(s.revision)||s.revision>=Number.MAX_SAFE_INTEGER||!goalOptions.includes(s.goal)||!plain(s.marks)||!plain(s.practice)||!exact(s.daily,['day','ids'])||!Array.isArray(s.daily.ids)||s.daily.ids.length>193||new Set(s.daily.ids).size!==s.daily.ids.length||!(s.last===null||byId.has(s.last)))fail('INVALID_STUDY_STATE');
+ for(const [id,v] of Object.entries(s.marks))if(!byId.has(id)||!exact(v,['status','at'])||!['known','weak'].includes(v.status)||!stamp(v.at))fail('INVALID_MARK');
+ for(const [id,v] of Object.entries(s.practice))if(!byId.has(id)||!exact(v,['sessions','at'])||!integer(v.sessions)||v.sessions<1||v.sessions>99999||!stamp(v.at))fail('INVALID_PRACTICE');
+ if(!(s.daily.day===null?s.daily.ids.length===0:validDay(s.daily.day))||s.daily.ids.some(id=>!byId.has(id)))fail('INVALID_DAILY');
+ return s;
+}
+function parse(raw){if(typeof raw!=='string'||raw.length>maxBytes)fail('INVALID_BACKUP_SIZE');return freeze(validate(JSON.parse(raw)))}
+const read=storage=>{const raw=storage.getItem(key);return {raw,state:raw===null?empty():parse(raw)}};
+function write(storage,observed,next){
+ if(storage.getItem(key)!==observed)fail('STUDY_CHANGED_RELOAD');
+ const base=observed===null?empty():parse(observed);validate(next);
+ if(next.revision!==base.revision)fail('STALE_REVISION');
+ const out=freeze(validate({...clone(next),revision:base.revision+1})),raw=JSON.stringify(out);
+ storage.setItem(key,raw);if(storage.getItem(key)!==raw)fail('SAVE_NOT_VERIFIED');return {raw,state:out};
+}
+function change(s,id,action,now){
+ validate(s);if(!byId.has(id)||!stamp(now)||!['known','weak','new','practice'].includes(action))fail('INVALID_CHANGE');
+ const n=clone(s),today=day(now);
+ // A local clock rollback must not erase the current daily ledger.
+ if(n.daily.day&&today<n.daily.day)fail('CLOCK_MOVED_BACK');
+ if(n.daily.day!==today)n.daily={day:today,ids:[]};
+ if(action==='practice'){const old=n.practice[id]?.sessions||0;if(old>=99999)fail('PRACTICE_LIMIT');n.practice[id]={sessions:old+1,at:now}}
+ else if(action==='new')delete n.marks[id];
+ else n.marks[id]={status:action,at:now};
+ if(action!=='new'&&!n.daily.ids.includes(id))n.daily.ids.push(id);
+ n.last=id;return freeze(validate(n));
+}
+const setGoal=(s,g)=>{validate(s);if(!goalOptions.includes(g))fail('INVALID_GOAL');return freeze({...clone(s),goal:g})};
+const norm=x=>String(x??'').normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).trim();
+function filter(s,{query='',group=0,status='all'}={}){
+ validate(s);if(!['all','known','weak','new','practiced'].includes(status)||!Number.isInteger(group)||group<0||group>groups.length)fail('INVALID_FILTER');
+ const q=norm(query),ids=group?new Set(groups[group-1].ids):null;
+ return freeze(records.filter(r=>(!ids||ids.has(r.id))&&(status==='all'||(status==='practiced'?own(s.practice,r.id):(s.marks[r.id]?.status||'new')===status))&&(!q||[r.kanji,r.meaningEn,r.radical.glyph,r.radical.canonical,r.radical.nameJa,...r.on,...r.kun,...m.vocabularyFor(r.kanji).flatMap(v=>[v.word,v.reading])].some(x=>norm(x).includes(q)))));
+}
+function stats(s,now){
+ validate(s);const known=Object.values(s.marks).filter(x=>x.status==='known').length,weak=Object.values(s.marks).filter(x=>x.status==='weak').length;
+ return freeze({target:193,known,weak,new:193-known-weak,practiced:Object.keys(s.practice).length,sessions:Object.values(s.practice).reduce((n,x)=>n+x.sessions,0),today:s.daily.day===day(now)?s.daily.ids.length:0,goal:s.goal,groups:groups.map(g=>({id:g.id,total:g.ids.length,known:g.ids.filter(id=>s.marks[id]?.status==='known').length,weak:g.ids.filter(id=>s.marks[id]?.status==='weak').length}))});
+}
+const exportJSON=s=>JSON.stringify(validate(s),null,2);
+function prepareRestore(current,incoming){validate(current);validate(incoming);return freeze(validate({...clone(incoming),revision:current.revision}));}
+const canPreview=({protocol,qa,emulator,scope:account,legacy})=>!emulator&&!account&&!legacy&&(protocol==='file:'||qa===true);
+function reviewRecommendations(dashboard){return freeze((dashboard?.recommendations||[]).filter(x=>byKanji.has(x.kanji)).map(x=>({id:byKanji.get(x.kanji).id,kanji:x.kanji,missed:x.missed,seen:x.seen})))}
+const api=freeze({version,key,scope,gate,groups,records,goalOptions,recordFor:id=>byId.get(id)||null,recordForKanji:c=>byKanji.get(c)||null,empty,validate,parse,read,write,change,setGoal,filter,stats,day,exportJSON,prepareRestore,canPreview,reviewRecommendations});
+Object.defineProperty(globalThis,'KSHLevel6Study',{value:api,writable:false,configurable:false});
+})();
+</script>
+<style id="ksh-l6-r58-css">
+@media screen{
+body[data-ksh-study-level="6"] :is(#ksh-study-controls,#ksh-compact-hero,#status,#smart-dashboard,#learn-panel,#kanji-container,#syllabus-panel,#mock-panel,#v3-practice,#v3-credits,#workspace-reports,#analytics-v15,#ksh-backup,#ksh-guide,#refresh-data-btn,#ksh-account-launch){display:none!important}
+#ksh-l6-r58-main[hidden]{display:none!important}
+#ksh-l6-r58-main{box-sizing:border-box;max-width:1060px;margin:18px auto 30px;padding:0 12px;color:var(--text);line-height:1.5}
+#ksh-l6-r58-main h2,#ksh-l6-r58-main h3,#ksh-l6-r58-main p{margin:0 0 10px}
+#ksh-l6-r58-main .r58-card{padding:clamp(14px,3vw,24px);border:1px solid var(--border,#cbd5e1);border-radius:16px;background:var(--card-bg,#fff);margin:12px 0;min-width:0}
+#ksh-l6-r58-main .r58-hero{padding:20px 24px;border-radius:16px;background:linear-gradient(120deg,#18315f,#2457c8);color:white}
+#ksh-l6-r58-main .r58-muted{color:var(--muted,#64748b);font-size:.88rem}
+#ksh-l6-r58-main .r58-warning{padding:10px;border-radius:8px;background:#fff5d5;color:#694900;overflow-wrap:anywhere}
+#ksh-l6-r58-main .r58-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(134px,1fr));gap:10px}
+#ksh-l6-r58-main .r58-metric{padding:12px;border:1px solid var(--border,#cbd5e1);border-radius:10px}
+#ksh-l6-r58-main .r58-metric strong{display:block;font-size:1.6rem;font-variant-numeric:tabular-nums}
+#ksh-l6-r58-main .r58-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+#ksh-l6-r58-main :is(button,select,input),#ksh-l6-r58-switch{font:inherit;color:inherit;background:var(--card-bg,#fff);border:1px solid var(--border,#8293aa);border-radius:8px;padding:8px 12px;min-height:40px;box-sizing:border-box;max-width:100%}
+#ksh-l6-r58-main button,#ksh-l6-r58-switch{cursor:pointer;font-weight:600}
+#ksh-l6-r58-main button:disabled{opacity:.5;cursor:not-allowed}
+#ksh-l6-r58-main .r58-primary{background:#2457c8;color:#fff;border-color:#2457c8}
+#ksh-l6-r58-main .r58-character{font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN",sans-serif;font-size:clamp(74px,14vw,116px);line-height:1.25;font-weight:700}
+#ksh-l6-r58-main .r58-split{display:grid;grid-template-columns:minmax(140px,1fr) minmax(0,2fr);gap:18px;align-items:start}
+#ksh-l6-r58-main .r58-tile{min-width:44px;min-height:44px;font-size:1.35rem}
+#ksh-l6-r58-main .r58-tile[aria-pressed="true"]{outline:3px solid #3b82f6;outline-offset:1px}
+#ksh-l6-r58-main .r58-vocab{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;font-size:1.12rem}
+#ksh-l6-r58-main rt{font-size:.65em}
+#ksh-l6-r58-main[data-hide-readings="true"] rt{visibility:hidden}
+#ksh-l6-r58-main svg,#ksh-l6-r58-main canvas{display:block;width:min(100%,280px);height:auto;aspect-ratio:1;background:#fff;border:1px solid #a8b5c9;border-radius:8px;touch-action:none}
+#ksh-l6-r58-main canvas{background-color:#fff;background-image:linear-gradient(90deg,transparent 49.7%,#d4dce6 50%,transparent 50.3%),linear-gradient(transparent 49.7%,#d4dce6 50%,transparent 50.3%)}
+#ksh-l6-r58-main progress{display:block;width:100%;accent-color:#2d65c8}
+#ksh-l6-r58-main .r58-scroll{max-height:310px;overflow:auto}
+#ksh-l6-r58-main table{width:100%;border-collapse:collapse}
+#ksh-l6-r58-main th,#ksh-l6-r58-main td{padding:6px;border-bottom:1px solid var(--border,#cbd5e1);text-align:left}
+#ksh-l6-r58-switch{margin:6px 0}
+@media(max-width:600px){#ksh-l6-r58-main{padding:0 8px}#ksh-l6-r58-main .r58-split{grid-template-columns:1fr}#ksh-l6-r58-main .r58-hero{padding:16px}#ksh-l6-r58-main .r58-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+}
+@media print{#ksh-l6-r58-main,#ksh-l6-r58-switch{display:none!important}}
+</style>
+<script id="ksh-l6-r58-ui">
+(()=>{
+'use strict';
+const a=globalThis.KSHLevel6Study,m=globalThis.KSHLevel6Master,assessment=globalThis.KSHLevel6R56Student;
+const params=new URLSearchParams(location.search);
+if(!a||!a.canPreview({protocol:location.protocol,qa:params.get('l6qa')==='1',emulator:params.get('emulator')==='1',scope:typeof KSHScope==='undefined'?'':KSHScope,legacy:params.get('l6legacy')==='1'}))return;
+const qa=params.get('l6qa')==='1',by=id=>document.getElementById(id),nav=by('v3-nav'),header=by('ksh-header'),select=by('step-select'),subtitle=header?.querySelector('.brand-text small');
+if(!nav||!header||!select||!subtitle)return;
+const e=(tag,t,id,cls)=>{const x=document.createElement(tag);if(t!==undefined)x.textContent=t;if(id)x.id=id;if(cls)x.className=cls;return x},card=(...xs)=>{const x=e('section',undefined,'','r58-card');x.append(...xs);return x},row=(...xs)=>{const x=e('div',undefined,'','r58-row');x.append(...xs);return x},grid=(...xs)=>{const x=e('div',undefined,'','r58-grid');x.append(...xs);return x},muted=t=>e('p',t,'','r58-muted');
+const button=(t,id,fn,primary=false)=>{const x=e('button',t,id,primary?'r58-primary':'');x.type='button';x.addEventListener('click',fn);return x};
+const label=(t,x)=>{const y=e('label',t);y.htmlFor=x.id;return y};
+const option=(v,t)=>{const o=e('option',t);o.value=String(v);return o};
+const dropdown=(id,opts,v,fn)=>{const x=e('select',undefined,id);for(const [k,t] of opts)x.append(option(k,t));x.value=String(v);x.addEventListener('change',()=>fn(x.value));return x};
+const metric=(t,v)=>{const x=e('div',undefined,'','r58-metric');x.append(e('span',t),e('strong',String(v)));return x};
+const progress=(v,max)=>{const x=e('progress');x.value=v;x.max=max;x.setAttribute('aria-label','学習進捗');return x};
+const main=e('main',undefined,'ksh-l6-r58-main');main.hidden=true;main.setAttribute('aria-label','Level 6 controlled study preview');
+const top=e('section',undefined,'','r58-hero'),title=e('h2','Master Kanken Level 6'),sub=e('p','193 Kanji · 20 independent study groups · 11 Exam Sections');
+top.append(title,sub,button('Return to previous study view','r58-return',()=>leave()));
+const warning=e('p','非公式・開発確認用。内容は未校閲です。生徒配布・公開・商用利用は未承認。','r58-warning','r58-warning');
+const message=e('p','','r58-message');message.setAttribute('role','status');
+const pane=e('div',undefined,'r58-pane');main.append(top,warning,message,pane);header.after(main);
+const sw=button('6級 Study · Preview','ksh-l6-r58-switch',()=>enter());header.append(sw);
+const navButtons=[...nav.querySelectorAll('button[data-view]')];
+let active=false,prior='',priorSubtitle='',priorNav=[],view='study',snapshot=null,blocked=false,busy=false,query='',group=0,filter='all',selected=a.records[0].id,hide=false,practiceId=selected,stroke=0,drawn=false,originalSelect=select.value,autoActivate=true;
+function announce(t){message.textContent=t}
+function load(){try{snapshot=a.read(localStorage);blocked=false}catch(err){snapshot={raw:null,state:a.empty()};blocked=true;announce('保存データを読み込めません。上書きせず停止しました。 '+err.message)}}
+function ensureOption(){if(![...select.options].some(o=>o.value==='6級'))select.append(option('6級','6級 (controlled study preview)'));if(active&&select.value==='6級')select.value=prior||'7級';else if(!active&&autoActivate&&select.value==='6級')enter()}
+function enter(){
+ if(active)return;
+ if(by('mock-panel')?.classList.contains('online-active')&&(typeof onlineDone==='undefined'||!onlineDone)){alert('Finish or close the existing Level 7 online assessment first.');select.value=originalSelect||'7級';return}
+ autoActivate=false;prior=select.value==='6級'?originalSelect||'7級':select.value||'7級';if(prior==='6級')prior='7級';select.value=prior;
+ priorSubtitle=subtitle.textContent;priorNav=navButtons.map(b=>b.getAttribute('aria-current'));
+ active=true;document.body.dataset.kshStudyLevel='6';subtitle.textContent='漢検6級 · Controlled development preview';main.hidden=false;sw.hidden=true;load();selected=snapshot.state.last||a.records[0].id;practiceId=selected;view='study';render();window.scrollTo(0,0)
+}
+function leave(){
+ if(!active)return;active=false;delete document.body.dataset.kshStudyLevel;main.hidden=true;sw.hidden=false;subtitle.textContent=priorSubtitle;select.value=prior;originalSelect=prior;
+ navButtons.forEach((b,i)=>priorNav[i]===null?b.removeAttribute('aria-current'):b.setAttribute('aria-current',priorNav[i]));window.scrollTo(0,0)
+}
+select.addEventListener('change',ev=>{if(select.value==='6級'){ev.stopImmediatePropagation();enter()}else if(!active){originalSelect=select.value;autoActivate=false}},true);
+nav.addEventListener('click',ev=>{const b=ev.target.closest('button[data-view]');if(!active||!b)return;ev.preventDefault();ev.stopImmediatePropagation();go(b.dataset.view)},true);
+function go(v){view=v;render();window.scrollTo(0,0)}
+function updateNav(){navButtons.forEach(b=>b.dataset.view===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))}
+async function commit(fn){
+ if(blocked||busy)return false;busy=true;
+ try{const act=()=>{snapshot=a.write(localStorage,snapshot.raw,fn(snapshot.state))};if(navigator.locks?.request)await navigator.locks.request(a.key,act);else act();announce('保存しました · このブラウザーのみ');return true}
+ catch(err){blocked=true;announce('保存を停止しました。再読み込みして確認してください。 '+err.message);return false}
+ finally{busy=false;render()}
+}
+function mark(id,action){return commit(s=>a.change(s,id,action,Date.now()))}
+const state=()=>snapshot.state,stats=()=>a.stats(state(),Date.now());
+function sectionTitle(t){return e('h3',t)}
+function controls(){const q=e('input',undefined,'r58-search');q.type='search';q.placeholder='漢字・読み・部首・英語・語彙';q.value=query;
+ const g=dropdown('r58-group',[[0,'All groups'],...a.groups.map(x=>[x.id,'Group '+x.id+' · '+x.ids.length+'字'])],group,v=>{group=+v;studyResults()});
+ const f=dropdown('r58-filter',[['all','All cards'],['new','Not started'],['weak','Needs review'],['known','Mastered'],['practiced','Writing practised']],filter,v=>{filter=v;studyResults()});
+ const h=button(hide?'ふりがなを表示':'ふりがなを隠す','r58-furigana',()=>{hide=!hide;main.dataset.hideReadings=String(hide);h.textContent=hide?'ふりがなを表示':'ふりがなを隠す';h.setAttribute('aria-pressed',String(hide));studyResults()});h.setAttribute('aria-pressed',String(hide));
+ q.addEventListener('input',()=>{query=q.value;studyResults()});return row(label('Search',q),q,label('Group',g),g,label('Filter',f),f,h)
+}
+function navCard(id){selected=id;practiceId=id;studyResults()}
+function studyResults(){
+ const mount=by('r58-results');if(!mount)return;
+ const list=a.filter(state(),{query,group,status:filter});if(!list.some(r=>r.id===selected))selected=list[0]?.id||null;
+ mount.replaceChildren(muted(list.length+' / 193 cards · Groups are independent study units, not textbook steps.'));
+ if(!selected){mount.append(e('p','No cards match these filters.'));return}
+ const r=a.recordFor(selected),i=list.findIndex(x=>x.id===selected),prev=button('← Previous','r58-prev',()=>navCard(list[i-1].id)),next=button('Next →','r58-next',()=>navCard(list[i+1].id));prev.disabled=i===0;next.disabled=i===list.length-1;
+ const tiles=row(...list.map(x=>{const b=button(x.kanji,'',()=>navCard(x.id));b.className='r58-tile';b.setAttribute('aria-pressed',String(x.id===selected));b.setAttribute('aria-label',x.kanji+' '+(state().marks[x.id]?.status||'new'));return b}));tiles.className+=' r58-scroll';
+ const glyph=e('div',r.kanji,'','r58-character');glyph.lang='ja';
+ const facts=e('div');facts.append(e('h3',r.meaningEn),e('p','音読み：'+r.on.join('・')),e('p','訓読み：'+(r.kun.join('・')||'このデータで選定した訓読みなし')),e('p','部首：'+r.radical.glyph+'（'+r.radical.nameJa+'） · '+r.strokeCount+'画'));
+ const vocab=e('div',undefined,'','r58-vocab');for(const v of m.vocabularyFor(r.kanji)){const ruby=e('ruby',v.word);ruby.append(e('rt',v.reading));vocab.append(ruby)}facts.append(e('h3','語彙 · Vocabulary'),vocab);
+ const notes=e('details');notes.append(e('summary','Source / 内容確認'),muted(r.id+' · '+r.sourceIds.join(', ')),muted('選定された読み方・語彙は校閲候補です。公式教材の転載ではありません。'));if(r.strokeAgreement!=='agreement'||r.radical.agreement!=='agreement')notes.append(e('p','画数または部首の資料差異：人による確認が必要です。','','r58-warning'));facts.append(notes);
+ const known=button('Mastered','r58-known',()=>mark(r.id,'known'),true),weak=button('Review again','r58-weak',()=>mark(r.id,'weak')),reset=button('Not started','r58-new',()=>mark(r.id,'new'));for(const b of [known,weak,reset])b.disabled=blocked||busy;
+ const split=e('div',undefined,'','r58-split');split.append(glyph,facts);
+ mount.append(card(row(prev,e('span',(i+1)+' / '+list.length),next),split,muted('Status: '+(state().marks[r.id]?.status||'new')),row(known,weak,reset,button('Practice writing','r58-to-practice',()=>{practiceId=r.id;stroke=0;go('practice')}))),tiles)
+}
+function study(){
+ const x=stats(),g=dropdown('r58-goal',a.goalOptions.map(k=>[k,k+' cards']),x.goal,v=>commit(s=>a.setGoal(s,+v)));g.disabled=blocked||busy;
+ const resume=button('Continue learning','r58-continue',()=>{query='';group=0;filter='all';selected=state().last||a.records.find(r=>!state().marks[r.id])?.id||a.records[0].id;render()} ,true);
+ const weak=button('Review weak kanji','r58-review',()=>{query='';group=0;filter='weak';render()});weak.disabled=x.weak===0;
+ pane.append(card(sectionTitle('Your Level 6 learning journey'),grid(metric('Mastered',x.known+' / 193'),metric('Needs review',x.weak),metric('Not started',x.new)),progress(x.known,193),row(label('Daily goal',g),g,e('span',x.today+' / '+x.goal+' today (JST)')),row(resume,weak)),card(controls(),e('div',undefined,'r58-results')));studyResults()
+}
+function diagram(r,n){const d=m.strokeFor(r.kanji),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox',d.viewBox);svg.setAttribute('role','img');svg.setAttribute('aria-label',r.kanji+' stroke order '+n+' / '+d.paths.length);
+ d.paths.forEach((path,i)=>{const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',path);p.setAttribute('fill','none');p.setAttribute('stroke',i<n?'#132e58':'#d3d8df');p.setAttribute('stroke-width',i===n-1?'5':'3');p.setAttribute('stroke-linecap','round');p.setAttribute('stroke-linejoin','round');svg.append(p)});return svg}
+function practice(){
+ let r=a.recordFor(practiceId)||a.records[0];practiceId=r.id;stroke=Math.min(stroke,r.strokeCount);drawn=false;
+ const pick=dropdown('r58-practice-kanji',a.records.map(x=>[x.id,x.kanji]),r.id,v=>{practiceId=v;stroke=0;render()});
+ const diagramBox=e('div',undefined,'r58-diagram');const count=e('p','','r58-stroke-count');
+ function show(){diagramBox.replaceChildren(diagram(r,stroke));count.textContent=stroke+' / '+r.strokeCount+' strokes'}
+ const prev=button('Previous stroke','r58-stroke-prev',()=>{stroke=Math.max(0,stroke-1);show()}),next=button('Next stroke','r58-stroke-next',()=>{stroke=Math.min(r.strokeCount,stroke+1);show()}),all=button('Show all','r58-stroke-all',()=>{stroke=r.strokeCount;show()});
+ const canvas=e('canvas',undefined,'r58-canvas');canvas.width=300;canvas.height=300;canvas.setAttribute('aria-label','Writing practice canvas');
+ const ctx=canvas.getContext('2d'),save=button('Record practice','r58-save-practice',()=>{if(drawn)mark(r.id,'practice')},true);save.disabled=true;let pointer=null;
+ function pos(ev){const b=canvas.getBoundingClientRect();return [(ev.clientX-b.left)*300/b.width,(ev.clientY-b.top)*300/b.height]}
+ if(ctx){ctx.lineWidth=5;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#182740';
+ canvas.addEventListener('pointerdown',ev=>{if(pointer!==null||ev.button>0)return;pointer=ev.pointerId;canvas.setPointerCapture?.(pointer);ctx.beginPath();ctx.moveTo(...pos(ev));ev.preventDefault()});
+ canvas.addEventListener('pointermove',ev=>{if(pointer!==ev.pointerId)return;ctx.lineTo(...pos(ev));ctx.stroke();drawn=true;save.disabled=blocked||busy;ev.preventDefault()});
+ for(const evt of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(evt,ev=>{if(pointer===ev.pointerId)pointer=null})}
+ const clear=button('Clear','r58-clear-practice',()=>{ctx?.clearRect(0,0,300,300);drawn=false;save.disabled=true;pointer=null});
+ const left=e('div'),right=e('div');left.append(diagramBox,count,row(prev,next,all));right.append(canvas,row(clear,save),muted('手書き練習は自己確認です。自動判定はありません。'));
+ const split=e('div',undefined,'','r58-split');split.append(left,right);show();
+ pane.append(card(sectionTitle('筆順・書き取り · Writing practice'),row(label('Kanji',pick),pick,e('strong',r.kanji+' · '+r.meaningEn)),split,muted('Practice sessions for this kanji: '+(state().practice[r.id]?.sessions||0)),muted(m.strokeLicense.copyright+' · '+m.strokeLicense.license+' · '+m.strokeLicense.changes),...(r.strokeAgreement!=='agreement'||r.radical.agreement!=='agreement'?[e('p','資料差異あり：人による確認が必要です。','','r58-warning')]:[]),button('Open study card','r58-from-practice',()=>{query='';group=0;filter='all';selected=r.id;go('study')})))
+}
+function exam(){
+ const entry=by('ksh-l6-r56-entry'),review=by('ksh-l6-r57-entry');
+ const c=card(sectionTitle('6級 Mock examination'),grid(metric('Sections',11),metric('Responses',120),metric('Points',200),metric('Time','60 min')),muted('Question paper, separate answer sheet and answer key. Existing V1.9.5.6 examination engine and PDF package are unchanged.'));
+ if(qa&&entry)c.append(button('6級 校閲版・開発確認（模擬試験・PDF・採点）','r58-open-exam',()=>entry.click(),true));
+ if(qa&&review)c.append(button('6級 人による内容校閲・根拠記録','r58-open-review',()=>review.click()));
+ c.append(e('p','Student exam generation, grading, printing and commercial distribution remain locked.','','r58-warning'));pane.append(c)
+}
+function progressView(){
+ const x=stats();const t=e('table');const head=e('tr');for(const name of ['Group','Mastered','Review','Total'])head.append(e('th',name));t.append(head);
+ x.groups.forEach(g=>{const tr=e('tr');for(const v of [g.id,g.known,g.weak,g.total])tr.append(e('td',String(v)));t.append(tr)});
+ const backupFile=e('input',undefined,'r58-import');backupFile.type='file';backupFile.accept='.json,application/json';backupFile.disabled=blocked||busy;let pending=null;
+ const restore=button('Restore selected backup','r58-restore',async()=>{if(!pending||blocked||busy)return;if(!window.confirm('Replace ONLY Level 6 study progress with this backup? Existing study marks will be replaced.'))return;
+ // Require a separate current snapshot download before an explicit replacement.
+ if(!download(a.exportJSON(state()),'KSH-Level6-study-before-restore.json'))return;
+ const incoming=pending;pending=null;if(await commit(s=>a.prepareRestore(s,incoming))){query='';group=0;filter='all';selected=state().last||a.records[0].id;practiceId=selected}});restore.disabled=true;
+ const importMsg=e('p','','r58-import-status');let token=0;
+ backupFile.addEventListener('change',async()=>{const current=++token;pending=null;restore.disabled=true;try{const file=backupFile.files?.[0];if(!file||file.size>200000)throw Error('Invalid backup size');const p=a.parse(await file.text());if(current!==token||!active||view!=='progress')return;pending=p;const st=a.stats(p,Date.now());importMsg.textContent='Preview: '+st.known+' mastered · '+st.weak+' review · '+st.sessions+' writing sessions. Restore replaces only this Level 6 study state.';restore.disabled=blocked||busy}catch(err){if(current===token)importMsg.textContent='Restore rejected: '+err.message}});
+ const exportBtn=button('Export Level 6 study JSON','r58-export',()=>download(a.exportJSON(state()),'KSH-Level6-study-'+a.day(Date.now())+'.json'));exportBtn.disabled=blocked||busy;
+ pane.append(card(sectionTitle('Progress · 6級'),grid(metric('Mastered',x.known+' / 193'),metric('Needs review',x.weak),metric('Writing practised',x.practiced),metric('Practice sessions',x.sessions)),progress(x.known,193),t),card(sectionTitle('Local backup & restore'),muted('Separate from Level 7 and from exam/reviewer records. Data is tied to this browser and file location. Export before changing versions.'),exportBtn,row(label('Import Level 6 backup',backupFile),backupFile,restore),importMsg))
+}
+function download(text,name){try{const url=URL.createObjectURL(new Blob([text],{type:'application/json'})),link=e('a');link.href=url;link.download=name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);return true}catch(err){announce('Backup download could not start: '+err.message);return false}}
+function reports(){
+ const x=stats();const c=card(sectionTitle('Level 6 study report'),grid(metric('Mastered',x.known),metric('Review',x.weak),metric('New',x.new),metric('Practice sessions',x.sessions)),button('Review study cards','r58-report-weak',()=>{query='';group=0;filter='weak';go('study')}));
+ if(qa&&assessment){try{const hist=assessment.read(localStorage),d=assessment.dashboard(hist),rec=a.reviewRecommendations(d);c.append(sectionTitle('QA assessment history · separate from study'),grid(metric('Attempts',d.attempts),metric('Average / 200',d.average??'—'),metric('Best / 200',d.best??'—')));const t=e('table');for(const s of d.sections){const tr=e('tr');tr.append(e('td',s.label),e('td',s.percent===null?'—':s.percent+'%'));t.append(tr)}c.append(t,sectionTitle('Recent QA scores'));const history=e('table');for(const item of d.trend.slice(0,10)){const tr=e('tr');tr.append(e('td',item.id),e('td',item.score+' / 200'));history.append(tr)}c.append(history,sectionTitle('Missed target kanji'),muted('These QA recommendations do not automatically overwrite your study marks.'));for(const v of rec.slice(0,20))c.append(button(v.kanji+' · '+v.missed+' missed','',()=>{query='';group=0;filter='all';selected=v.id;go('study')}));if(!rec.length)c.append(muted('No missed-target recommendations yet.'))}catch(err){c.append(e('p','QA assessment history unavailable. No records changed.','','r58-warning'))}}
+ else c.append(muted('Assessment reports are available only in developer QA mode.'));pane.append(c)
+}
+function about(){const c=card(sectionTitle('About Level 6'),e('p','193 newly assigned grade-five kanji. Cumulative examination scope: 835 characters (grades 1–5). This workspace studies the 193 new characters, not all 835.'),muted('20 independent groups of up to ten kanji, in embedded syllabus order. Not the publisher’s study-book sequence. Level 6 uses the embedded master; Level 7 GitHub refresh is unchanged.'),muted('Embedded Level 6 master, selected vocabulary, Unicode data and KanjiVG strokes. Human content review and licensing gates remain open. No textbook images or new external data were added.'));for(const s of m.sourceRegistry){const p=e('p',s.id+' · '+s.rights);if(s.url){const link=e('a',' Source');link.href=s.url;link.target='_blank';link.rel='noopener noreferrer';p.append(link)}if(s.licenseUrl){const link=e('a',' Licence');link.href=s.licenseUrl;link.target='_blank';link.rel='noopener noreferrer';p.append(link)}c.append(p)}pane.append(c)}
+function render(){if(!active)return;updateNav();pane.replaceChildren();main.dataset.hideReadings=String(hide);({study,practice,mock:exam,progress:progressView,reports,credits:about}[view]||study)()}
+window.addEventListener('storage',ev=>{if(active&&(ev.key===a.key||ev.key===null)){blocked=true;announce('別のタブで変更されました。再読み込みしてください。上書きはしません。');render()}});
+ensureOption();new MutationObserver(ensureOption).observe(select,{childList:true});
+})();
+</script>
+
+<!-- END V1.9.5.8 CONTROLLED LEVEL 6 STUDY -->
 </body>
 </html>
