@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-release="V1.9.5.9">
+<html lang="en" data-release="V1.9.5.9.1">
 <head><script id="ksh-scope-v193">
 const KSHScope=((['localhost','127.0.0.1'].includes(location.hostname)||(location.hostname==='__KSH_LAN_HOST__'&&/^\d+\.\d+\.\d+\.\d+$/.test(location.hostname)))&&new URLSearchParams(location.search).get('emulator')==='1')?(sessionStorage.getItem('ksh.active.uid')||''):'';
 const KSHRaw=window.localStorage;
@@ -3671,7 +3671,7 @@ Object.defineProperty(globalThis,'KSHLevel6AssessmentDraft',{value:deepFreeze({v
 const a=globalThis.KSHLevel6AssessmentDraft,m=globalThis.KSHLevel6Master;
 if(!a||!m)return;
 // URL flag is only a local QA convenience, NOT authentication or a release gate bypass.
-const qa=new URLSearchParams(location.search).get('l6qa')==='1';
+const qa=location.protocol==='file:'&&new URLSearchParams(location.search).get('l6qa')==='1'&&new URLSearchParams(location.search).get('emulator')!=='1';
 const dialog=document.getElementById('ksh-l6-dialog'),status=document.getElementById('ksh-l6-status');
 if(!dialog||!status)return;
 const small=dialog.querySelector('.l6-head small');if(small)small.textContent='Level 6 · V1.9.5.2';
@@ -4004,7 +4004,7 @@ const p=globalThis.KSHLevel6PrintDraft,d=globalThis.KSHLevel6AssessmentDraft;
 if(!p||!d)return;
 const dialog=document.getElementById('ksh-l6-dialog'),small=dialog?.querySelector('.l6-head small');
 if(small)small.textContent='Level 6 · V1.9.5.3';
-if(new URLSearchParams(location.search).get('l6qa')!=='1'||new URLSearchParams(location.search).get('l6legacy')!=='1')return;
+if(location.protocol!=='file:'||new URLSearchParams(location.search).get('emulator')==='1'||new URLSearchParams(location.search).get('l6qa')!=='1'||new URLSearchParams(location.search).get('l6legacy')!=='1')return;
 const qa=document.getElementById('ksh-l6-qa');if(!qa)return;
 const el=(tag,txt,cls)=>{const a=document.createElement(tag);if(txt!==undefined)a.textContent=txt;if(cls)a.className=cls;return a};
 const wrap=el('section');wrap.id='ksh-l6-print-qa';
@@ -4211,7 +4211,7 @@ const a=globalThis.KSHLevel6StudentQA,p=globalThis.KSHLevel6PrintDraft,d=globalT
 if(!a)return;
 const dialog=document.getElementById('ksh-l6-dialog'),small=dialog?.querySelector('.l6-head small');
 if(small)small.textContent='Level 6 · V1.9.5.4';
-if(new URLSearchParams(location.search).get('l6qa')!=='1'||new URLSearchParams(location.search).get('l6legacy')!=='1')return;
+if(location.protocol!=='file:'||new URLSearchParams(location.search).get('emulator')==='1'||new URLSearchParams(location.search).get('l6qa')!=='1'||new URLSearchParams(location.search).get('l6legacy')!=='1')return;
 const qa=document.getElementById('ksh-l6-qa');if(!qa)return;
 const el=(tag,t,cls)=>{const x=document.createElement(tag);if(t!==undefined)x.textContent=t;if(cls)x.className=cls;return x};
 const button=(t,fn,primary=false)=>{const x=el('button',t,primary?'l6s-primary':'');x.type='button';x.addEventListener('click',fn);return x};
@@ -4505,7 +4505,7 @@ Object.defineProperty(globalThis,'KSHLevel6ContentReview',{value:freeze({version
 <script id="ksh-l6-review-ui">
 (()=>{'use strict';
 const api=globalThis.KSHLevel6ContentReview;
-if(!api||new URLSearchParams(location.search).get('l6qa')!=='1')return;
+if(!api||location.protocol!=='file:'||new URLSearchParams(location.search).get('emulator')==='1'||new URLSearchParams(location.search).get('l6qa')!=='1')return;
 const qa=document.getElementById('ksh-l6-qa');if(!qa)return;
 const el=(tag,t)=>{const e=document.createElement(tag);if(t!==undefined)e.textContent=t;return e};
 const warning=el('p','V1.9.5.5：以下の既存試験・印刷・採点は V1.9.5.4 の回帰確認用です。送り仮名に既知の誤り（潔い・耕す・謝る）があるため、生徒に使用しないでください。修正案は別の校閲用データに保存しています。');
@@ -4977,7 +4977,7 @@ Object.defineProperty(globalThis,'KSHLevel6R56Student',{value:freeze({version,ke
 'use strict';
 const params=new URLSearchParams(location.search),dialog=document.getElementById('ksh-l6-dialog');
 const small=dialog?.querySelector('.l6-head small');if(small)small.textContent='Level 6 · V1.9.5.6';
-if(params.get('l6qa')!=='1')return;
+if(location.protocol!=='file:'||params.get('emulator')==='1'||params.get('l6qa')!=='1')return;
 const qa=document.getElementById('ksh-l6-qa'),open=document.getElementById('ksh-l6-open'),selector=document.getElementById('ksh-l6-selector');if(!qa||!open||!selector)return;
 const el=(tag,t)=>{const x=document.createElement(tag);if(t!==undefined)x.textContent=t;return x};
 const link=(txt,legacy)=>{const x=el('a',txt);const u=new URL(location.href);if(legacy)u.searchParams.set('l6legacy','1');else u.searchParams.delete('l6legacy');x.href=u.href;return x};
@@ -5022,7 +5022,7 @@ const p=globalThis.KSHLevel6R56Print,d=globalThis.KSHLevel6R56Assessment;
 if(!p||!d)return;
 const dialog=document.getElementById('ksh-l6-dialog'),small=dialog?.querySelector('.l6-head small');
 if(small)small.textContent='Level 6 · V1.9.5.6';
-if(new URLSearchParams(location.search).get('l6qa')!=='1')return;
+if(location.protocol!=='file:'||new URLSearchParams(location.search).get('emulator')==='1'||new URLSearchParams(location.search).get('l6qa')!=='1')return;
 const qa=document.getElementById('ksh-l6-r56-workspace');if(!qa)return;
 const el=(tag,txt,cls)=>{const a=document.createElement(tag);if(txt!==undefined)a.textContent=txt;if(cls)a.className=cls;return a};
 const wrap=el('section');wrap.id='ksh-l6-r56-print-qa';
@@ -5109,7 +5109,7 @@ const a=globalThis.KSHLevel6R56Student,p=globalThis.KSHLevel6R56Print,d=globalTh
 if(!a)return;
 const dialog=document.getElementById('ksh-l6-dialog'),small=dialog?.querySelector('.l6-head small');
 if(small)small.textContent='Level 6 · V1.9.5.6';
-if(new URLSearchParams(location.search).get('l6qa')!=='1')return;
+if(location.protocol!=='file:'||new URLSearchParams(location.search).get('emulator')==='1'||new URLSearchParams(location.search).get('l6qa')!=='1')return;
 const qa=document.getElementById('ksh-l6-r56-workspace');if(!qa)return;
 const el=(tag,t,cls)=>{const x=document.createElement(tag);if(t!==undefined)x.textContent=t;if(cls)x.className=cls;return x};
 const button=(t,fn,primary=false)=>{const x=el('button',t,primary?'l6r56-primary':'');x.type='button';x.addEventListener('click',fn);return x};
@@ -5433,7 +5433,7 @@ Object.defineProperty(globalThis,'KSHLevel6ReviewWorkbench',{value:freeze({versi
 const api=globalThis.KSHLevel6ReviewWorkbench,master=globalThis.KSHLevel6Master,params=new URLSearchParams(location.search);
 const dialog=document.getElementById('ksh-l6-dialog'),small=dialog?.querySelector('.l6-head small');
 if(small)small.textContent='Level 6 · V1.9.5.7';
-if(!api||params.get('l6qa')!=='1'||params.get('l6legacy')==='1')return;
+if(!api||location.protocol!=='file:'||params.get('emulator')==='1'||params.get('l6qa')!=='1'||params.get('l6legacy')==='1')return;
 const wrap=document.getElementById('ksh-l6-r56-workspace'),entry=document.getElementById('ksh-l6-r56-entry');if(!wrap||!entry)return;
 const e=(tag,t,id)=>{const x=document.createElement(tag);if(t!==undefined)x.textContent=t;if(id)x.id=id;return x};
 const row=(...xs)=>{const r=e('div');r.className='r57-row';r.append(...xs);return r};
@@ -5629,6 +5629,12 @@ body[data-ksh-study-level="6"] :is(#ksh-study-controls,#ksh-compact-hero,#status
 #ksh-l6-r58-main table{width:100%;border-collapse:collapse}
 #ksh-l6-r58-main th,#ksh-l6-r58-main td{padding:6px;border-bottom:1px solid var(--border,#cbd5e1);text-align:left}
 #ksh-l6-r58-switch{margin:6px 0}
+#ksh-l6-r58-main .r591-level{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+#ksh-l6-r58-main .r591-level select{background:var(--card-bg,#fff);color:var(--text,#111);min-width:150px}
+#ksh-l6-r58-main .r591-level button{background:transparent;color:white;border-color:#ffffff80}
+#ksh-l6-r58-main .r591-links a{display:inline-block;padding:8px 0;color:var(--text,#2563eb);text-decoration:underline}
+#ksh-l6-r58-main .r591-lock{border-inline-start:4px solid #b28722;padding:10px 12px;background:var(--card-bg,#fff)}
+#ksh-l6-r58-main .r591-lock strong{display:block}
 @media(max-width:600px){#ksh-l6-r58-main{padding:0 8px}#ksh-l6-r58-main .r58-split{grid-template-columns:1fr}#ksh-l6-r58-main .r58-hero{padding:16px}#ksh-l6-r58-main .r58-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 }
 @media print{#ksh-l6-r58-main,#ksh-l6-r58-switch{display:none!important}}
@@ -5638,8 +5644,10 @@ body[data-ksh-study-level="6"] :is(#ksh-study-controls,#ksh-compact-hero,#status
 'use strict';
 const a=globalThis.KSHLevel6Study,m=globalThis.KSHLevel6Master,assessment=globalThis.KSHLevel6R56Student;
 const params=new URLSearchParams(location.search);
-if(!a||!a.canPreview({protocol:location.protocol,qa:params.get('l6qa')==='1',emulator:params.get('emulator')==='1',scope:typeof KSHScope==='undefined'?'':KSHScope,legacy:params.get('l6legacy')==='1'}))return;
-const qa=params.get('l6qa')==='1',by=id=>document.getElementById(id),nav=by('v3-nav'),header=by('ksh-header'),select=by('step-select'),subtitle=header?.querySelector('.brand-text small');
+const account=typeof KSHScope==='undefined'?'':KSHScope,emulator=params.get('emulator')==='1';
+const local=location.protocol==='file:',hosted=['https:','http:'].includes(location.protocol);
+if(!a||emulator||account||(!local&&!hosted)||(local&&params.get('l6legacy')==='1'))return;
+const qa=local&&params.get('l6qa')==='1',by=id=>document.getElementById(id),nav=by('v3-nav'),header=by('ksh-header'),select=by('step-select'),subtitle=header?.querySelector('.brand-text small');
 if(!nav||!header||!select||!subtitle)return;
 const e=(tag,t,id,cls)=>{const x=document.createElement(tag);if(t!==undefined)x.textContent=t;if(id)x.id=id;if(cls)x.className=cls;return x},card=(...xs)=>{const x=e('section',undefined,'','r58-card');x.append(...xs);return x},row=(...xs)=>{const x=e('div',undefined,'','r58-row');x.append(...xs);return x},grid=(...xs)=>{const x=e('div',undefined,'','r58-grid');x.append(...xs);return x},muted=t=>e('p',t,'','r58-muted');
 const button=(t,id,fn,primary=false)=>{const x=e('button',t,id,primary?'r58-primary':'');x.type='button';x.addEventListener('click',fn);return x};
@@ -5648,24 +5656,25 @@ const option=(v,t)=>{const o=e('option',t);o.value=String(v);return o};
 const dropdown=(id,opts,v,fn)=>{const x=e('select',undefined,id);for(const [k,t] of opts)x.append(option(k,t));x.value=String(v);x.addEventListener('change',()=>fn(x.value));return x};
 const metric=(t,v)=>{const x=e('div',undefined,'','r58-metric');x.append(e('span',t),e('strong',String(v)));return x};
 const progress=(v,max)=>{const x=e('progress');x.value=v;x.max=max;x.setAttribute('aria-label','学習進捗');return x};
-const main=e('main',undefined,'ksh-l6-r58-main');main.hidden=true;main.setAttribute('aria-label','Level 6 controlled study preview');
+const main=e('main',undefined,'ksh-l6-r58-main');main.hidden=true;main.setAttribute('aria-label',local?'Level 6 controlled study preview':'Level 6 read-only overview');main.dataset.access=local?'local':'hosted-overview';
 const top=e('section',undefined,'','r58-hero'),title=e('h2','Master Kanken Level 6'),sub=e('p','193 Kanji · 20 independent study groups · 11 Exam Sections');
-top.append(title,sub,button('Return to previous study view','r58-return',()=>leave()));
-const warning=e('p','非公式・開発確認用。内容は未校閲です。生徒配布・公開・商用利用は未承認。','r58-warning','r58-warning');
+const levelChoice=dropdown('r591-level',[['6級','6級'],['previous','Return to previous level']],'6級',v=>{if(v==='previous')leave()});
+const levelBar=row(label('KANKEN',levelChoice),levelChoice,button('Return to previous study view','r58-return',()=>leave()));levelBar.className+=' r591-level';top.append(title,sub,levelBar);
+const warning=e('p',local?'非公式・開発確認用。内容は未校閲です。生徒配布・公開・商用利用は未承認。':'6級 · Read-only overview. Study content, paper and digital examinations are not released. Use the extracted local file for private QA.','r58-warning','r58-warning');
 const message=e('p','','r58-message');message.setAttribute('role','status');
 const pane=e('div',undefined,'r58-pane');main.append(top,warning,message,pane);header.after(main);
-const sw=button('6級 Study · Preview','ksh-l6-r58-switch',()=>enter());header.append(sw);
+const sw=button(local?'6級 Study · Preview':'6級 Study · Overview','ksh-l6-r58-switch',()=>enter());header.append(sw);
 const navButtons=[...nav.querySelectorAll('button[data-view]')];
-let active=false,prior='',priorSubtitle='',priorNav=[],view='study',snapshot=null,blocked=false,busy=false,query='',group=0,filter='all',selected=a.records[0].id,hide=false,practiceId=selected,stroke=0,drawn=false,originalSelect=select.value,autoActivate=true;
+let active=false,prior='',priorSubtitle='',priorNav=[],view='study',snapshot=null,blocked=false,busy=false,query='',group=0,filter='all',selected=a.records[0].id,hide=false,practiceId=selected,stroke=0,drawn=false,originalSelect=select.value,autoActivate=true,internalOpen=false;
 function announce(t){message.textContent=t}
 function load(){try{snapshot=a.read(localStorage);blocked=false}catch(err){snapshot={raw:null,state:a.empty()};blocked=true;announce('保存データを読み込めません。上書きせず停止しました。 '+err.message)}}
-function ensureOption(){if(![...select.options].some(o=>o.value==='6級'))select.append(option('6級','6級 (controlled study preview)'));if(active&&select.value==='6級')select.value=prior||'7級';else if(!active&&autoActivate&&select.value==='6級')enter()}
-function enter(){
- if(active)return;
+function ensureOption(){if(![...select.options].some(o=>o.value==='6級'))select.append(option('6級',local?'6級 (controlled study preview)':'6級 (read-only overview)'));if(active&&select.value!==prior)select.value=[...select.options].some(o=>o.value===prior)?prior:'7級';else if(!active&&autoActivate&&select.value==='6級')enter();else if(!active&&select.value&&select.value!=='6級')originalSelect=select.value}
+function enter(initial='study'){
+ if(active){go(initial);return;}
  if(by('mock-panel')?.classList.contains('online-active')&&(typeof onlineDone==='undefined'||!onlineDone)){alert('Finish or close the existing Level 7 online assessment first.');select.value=originalSelect||'7級';return}
  autoActivate=false;prior=select.value==='6級'?originalSelect||'7級':select.value||'7級';if(prior==='6級')prior='7級';select.value=prior;
  priorSubtitle=subtitle.textContent;priorNav=navButtons.map(b=>b.getAttribute('aria-current'));
- active=true;document.body.dataset.kshStudyLevel='6';subtitle.textContent='漢検6級 · Controlled development preview';main.hidden=false;sw.hidden=true;load();selected=snapshot.state.last||a.records[0].id;practiceId=selected;view='study';render();window.scrollTo(0,0)
+ active=true;document.body.dataset.kshStudyLevel='6';levelChoice.value='6級';subtitle.textContent=local?'漢検6級 · Controlled development preview':'漢検6級 · Learning & Examination Overview';main.hidden=false;sw.hidden=true;load();selected=snapshot.state.last||a.records[0].id;practiceId=selected;view=initial;render();window.scrollTo(0,0)
 }
 function leave(){
  if(!active)return;active=false;delete document.body.dataset.kshStudyLevel;main.hidden=true;sw.hidden=false;subtitle.textContent=priorSubtitle;select.value=prior;originalSelect=prior;
@@ -5673,10 +5682,14 @@ function leave(){
 }
 select.addEventListener('change',ev=>{if(select.value==='6級'){ev.stopImmediatePropagation();enter()}else if(!active){originalSelect=select.value;autoActivate=false}},true);
 nav.addEventListener('click',ev=>{const b=ev.target.closest('button[data-view]');if(!active||!b)return;ev.preventDefault();ev.stopImmediatePropagation();go(b.dataset.view)},true);
+const legacyOpen=by('ksh-l6-open');
+if(legacyOpen){legacyOpen.textContent='6級 · Examination Centre';legacyOpen.removeAttribute('aria-haspopup');legacyOpen.addEventListener('click',ev=>{if(internalOpen)return;ev.preventDefault();ev.stopImmediatePropagation();enter('mock')},true);}
+const dialog=by('ksh-l6-dialog'),dialogLabel=dialog?.querySelector('.l6-head small');
+if(dialogLabel)dialogLabel.textContent='Level 6 · V1.9.5.9.1 (R56 QA engine)';
 function go(v){view=v;render();window.scrollTo(0,0)}
 function updateNav(){navButtons.forEach(b=>b.dataset.view===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))}
 async function commit(fn){
- if(blocked||busy)return false;busy=true;
+ if(!local||blocked||busy)return false;busy=true;
  try{const act=()=>{snapshot=a.write(localStorage,snapshot.raw,fn(snapshot.state))};if(navigator.locks?.request)await navigator.locks.request(a.key,act);else act();announce('保存しました · このブラウザーのみ');return true}
  catch(err){blocked=true;announce('保存を停止しました。再読み込みして確認してください。 '+err.message);return false}
  finally{busy=false;render()}
@@ -5732,12 +5745,38 @@ function practice(){
  const split=e('div',undefined,'','r58-split');split.append(left,right);show();
  pane.append(card(sectionTitle('筆順・書き取り · Writing practice'),row(label('Kanji',pick),pick,e('strong',r.kanji+' · '+r.meaningEn)),split,muted('Practice sessions for this kanji: '+(state().practice[r.id]?.sessions||0)),muted(m.strokeLicense.copyright+' · '+m.strokeLicense.license+' · '+m.strokeLicense.changes),...(r.strokeAgreement!=='agreement'||r.radical.agreement!=='agreement'?[e('p','資料差異あり：人による確認が必要です。','','r58-warning')]:[]),button('Open study card','r58-from-practice',()=>{query='';group=0;filter='all';selected=r.id;go('study')})))
 }
+function openQA(trigger,target){
+ if(!qa||!trigger)return;
+ internalOpen=true;
+ try{trigger.click();const focus=by(target);focus?.scrollIntoView?.({block:'start'});focus?.querySelector?.('input,button,select')?.focus?.({preventScroll:true})}
+ finally{internalOpen=false}
+}
 function exam(){
  const entry=by('ksh-l6-r56-entry'),review=by('ksh-l6-r57-entry');
- const c=card(sectionTitle('6級 Mock examination'),grid(metric('Sections',11),metric('Responses',120),metric('Points',200),metric('Time','60 min')),muted('Question paper, separate answer sheet and answer key. Existing V1.9.5.6 examination engine and PDF package are unchanged.'));
- if(qa&&entry)c.append(button('6級 校閲版・開発確認（模擬試験・PDF・採点）','r58-open-exam',()=>entry.click(),true));
- if(qa&&review)c.append(button('6級 人による内容校閲・根拠記録','r58-open-review',()=>review.click()));
+ const c=card(sectionTitle('漢検6級 · Examination Centre'),grid(metric('Sections',11),metric('Responses',120),metric('Points',200),metric('Time','60 min')),muted('Same Level 6 question paper, separate answer sheet and model answers. Existing V1.9.5.6 examination engine remains unchanged.'));
+ const paper=card(sectionTitle('Paper examination'),muted('A4 / B4 landscape · 3 question pages + answer sheet + model answers · matching exam ID'));
+ const digital=card(sectionTitle('Digital examination'),muted('60-minute controlled assessment · score and section feedback'));
+ if(qa&&entry){paper.append(button('Print / Save Level 6 PDF (private QA)','r58-open-exam',()=>openQA(entry,'ksh-l6-r56-print-qa'),true));digital.append(button('Start Level 6 online exam (private QA)','r591-open-digital',()=>openQA(entry,'ksh-l6-r56-student-qa'),true))}
+ else{const reason=local?'Private QA mode is required.':'Not released for hosted use.';paper.append(muted(reason));digital.append(muted(reason))}
+ c.append(grid(paper,digital));
+ if(qa&&review)c.append(button('6級 人による内容校閲・根拠記録','r58-open-review',()=>openQA(review,'ksh-l6-r57')));
+ if(local&&!qa){const link=e('a','Open private QA mode for this local file','r591-local-qa-link');link.href='?l6qa=1';const links=e('p',undefined,'','r591-links');links.append(link);c.append(links)}
  c.append(e('p','Student exam generation, grading, printing and commercial distribution remain locked.','','r58-warning'));pane.append(c)
+}
+function hostedOverview(){
+ // No study or assessment content, mutations, exports or QA launchers on ordinary HTTP(S).
+ const x=blocked?null:stats(),total=193;
+ const val=(v)=>x?v:'Unavailable';
+ const summary=()=>card(sectionTitle('漢検6級 · Your learning journey'),grid(metric('Mastered',val(x?x.known+' / '+total:null)),metric('Needs review',val(x?.weak)),metric('Not started',val(x?.new))),...(x?[progress(x.known,total)]:[]),muted('Read-only Level 6 browser-local summary. No Level 7 records are included. No study state is written here.'));
+ const lock=title=>card(sectionTitle(title),e('p','The full Level 6 workspace is available in the private local candidate. Student access is pending human content review and release authorization.','','r591-lock'));
+ switch(view){
+ case 'mock':exam();break;
+ case 'practice':pane.append(summary(),lock('6級 · Writing practice'));break;
+ case 'progress':pane.append(summary(),card(sectionTitle('6級 · Progress'),grid(metric('Study groups',20),metric('Writing practised',val(x?.practiced)),metric('Practice sessions',val(x?.sessions))),muted('Progress and backup editing are available in the private local workspace.')));break;
+ case 'reports':pane.append(summary(),lock('6級 · Assessment reports'));break;
+ case 'credits':pane.append(card(sectionTitle('About Level 6'),e('p','193 newly assigned Grade 5 kanji · 835 cumulative characters · 20 independent groups.'),muted('Human content review and licensing release gates remain open. The hosted overview does not publish the draft study or examination workspace.')));break;
+ default:pane.append(summary(),card(sectionTitle('Level 6 study scope'),grid(metric('New kanji',193),metric('Study groups',20),metric('Cumulative scope',835)),muted('The 20 groups are independent syllabus groups, not textbook steps.')),lock('6級 · Study cards'));
+ }
 }
 function progressView(){
  const x=stats();const t=e('table');const head=e('tr');for(const name of ['Group','Mastered','Review','Total'])head.append(e('th',name));t.append(head);
@@ -5759,7 +5798,7 @@ function reports(){
  else c.append(muted('Assessment reports are available only in developer QA mode.'));pane.append(c)
 }
 function about(){const c=card(sectionTitle('About Level 6'),e('p','193 newly assigned grade-five kanji. Cumulative examination scope: 835 characters (grades 1–5). This workspace studies the 193 new characters, not all 835.'),muted('20 independent groups of up to ten kanji, in embedded syllabus order. Not the publisher’s study-book sequence. Level 6 uses the embedded master; Level 7 GitHub refresh is unchanged.'),muted('Embedded Level 6 master, selected vocabulary, Unicode data and KanjiVG strokes. Human content review and licensing gates remain open. No textbook images or new external data were added.'));for(const s of m.sourceRegistry){const p=e('p',s.id+' · '+s.rights);if(s.url){const link=e('a',' Source');link.href=s.url;link.target='_blank';link.rel='noopener noreferrer';p.append(link)}if(s.licenseUrl){const link=e('a',' Licence');link.href=s.licenseUrl;link.target='_blank';link.rel='noopener noreferrer';p.append(link)}c.append(p)}pane.append(c)}
-function render(){if(!active)return;updateNav();pane.replaceChildren();main.dataset.hideReadings=String(hide);({study,practice,mock:exam,progress:progressView,reports,credits:about}[view]||study)()}
+function render(){if(!active)return;updateNav();pane.replaceChildren();main.dataset.hideReadings=String(hide);if(hosted){hostedOverview();return;}({study,practice,mock:exam,progress:progressView,reports,credits:about}[view]||study)()}
 window.addEventListener('storage',ev=>{if(active&&(ev.key===a.key||ev.key===null)){blocked=true;announce('別のタブで変更されました。再読み込みしてください。上書きはしません。');render()}});
 ensureOption();new MutationObserver(ensureOption).observe(select,{childList:true});
 })();
